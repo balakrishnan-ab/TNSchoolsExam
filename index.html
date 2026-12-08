@@ -2746,19 +2746,21 @@
         renderStrengthTable();
     }
 
+   // ---------------------------------------------------------
+    // PAGE 4: ROOMS MASTER (SINGLE-LINE + REORDER + EDIT & DELETE)
     // ---------------------------------------------------------
-    // PAGE 4: ROOMS MASTER (VARIABLE ROWS PER COLUMN + EDIT & DELETE)
-    // ---------------------------------------------------------
+    let draggedRoomIdx = null;
+
     function renderRoomColRowInputs(existingColRows = null) {
         const cols = Math.max(1, Math.min(8, parseInt(document.getElementById('rmCols').value) || 2));
         const container = document.getElementById('roomColRowsContainer');
         let html = '';
         for (let i = 0; i < cols; i++) {
-            const val = (existingColRows && existingColRows[i] !== undefined) ? existingColRows[i] : 5;
+            const val = (existingColRows && existingColRows[i] !== undefined) ? existingColRows[i] : 6;
             html += `
-                <div class="bg-slate-50 border rounded p-2 text-center">
-                    <label class="block text-[11px] font-bold text-blue-900 mb-1">Col ${i + 1} வரிசைகள்</label>
-                    <input type="number" min="1" max="30" value="${val}" oninput="recalcRoomMaxCapFromCols()" class="rm-col-row-inp w-20 border rounded p-1 text-center font-bold text-sm">
+                <div class="flex items-center gap-1 bg-slate-50 border rounded px-1.5 py-0.5">
+                    <span class="text-[10px] font-bold text-slate-600">C${i + 1}:</span>
+                    <input type="number" min="1" max="30" value="${val}" oninput="recalcRoomMaxCapFromCols()" class="rm-col-row-inp w-11 border rounded py-0.5 text-center font-bold text-xs bg-white">
                 </div>
             `;
         }
@@ -2793,7 +2795,8 @@
                 alert(`Room ${roomNo} ஏற்கனவே உள்ளது!`);
                 return;
             }
-            rooms.unshift({ id: Date.now(), roomNo, cols, colRows, perBench, capacity });
+            // புதிய அறையை வரிசையின் இறுதியில் சேர்க்கும்
+            rooms.push({ id: Date.now(), roomNo, cols, colRows, perBench, capacity });
             logActivity(currentSchool.id, currentSchool.name, `அறை சேர்க்கப்பட்டது: Room ${roomNo} (Max Cap: ${capacity})`);
         }
         setData(schoolDataKey('rooms'), rooms);
@@ -2809,7 +2812,7 @@
         document.getElementById('rmNo').value = r.roomNo;
         document.getElementById('rmCols').value = r.cols;
         document.getElementById('rmPerBench').value = r.perBench || 2;
-        const cRows = r.colRows || Array(r.cols).fill(r.rows || 5);
+        const cRows = r.colRows || Array(r.cols).fill(r.rows || 6);
         renderRoomColRowInputs(cRows);
         document.getElementById('rmMaxCap').value = r.capacity;
         document.getElementById('rmSaveBtn').textContent = "💾 புதுப்பி";
@@ -2821,19 +2824,67 @@
         document.getElementById('rmNo').value = '';
         document.getElementById('rmCols').value = 2;
         document.getElementById('rmPerBench').value = 2;
-        renderRoomColRowInputs([5, 5]);
-        document.getElementById('rmSaveBtn').textContent = "➕ அறையை சேமி";
+        renderRoomColRowInputs([6, 6]);
+        document.getElementById('rmSaveBtn').textContent = "➕ சேமி";
         document.getElementById('rmCancelBtn').classList.add('hidden');
+    }
+
+    function moveRoomOrder(idx, direction) {
+        const rooms = getData(schoolDataKey('rooms'), []);
+        const targetIdx = idx + direction;
+        if (targetIdx < 0 || targetIdx >= rooms.length) return;
+        const temp = rooms[idx];
+        rooms[idx] = rooms[targetIdx];
+        rooms[targetIdx] = temp;
+        setData(schoolDataKey('rooms'), rooms);
+        renderRoomsTable();
+    }
+
+    function sortRoomsNaturally() {
+        const rooms = getData(schoolDataKey('rooms'), []);
+        rooms.sort((a, b) => String(a.roomNo).localeCompare(String(b.roomNo), undefined, { numeric: true, sensitivity: 'base' }));
+        setData(schoolDataKey('rooms'), rooms);
+        renderRoomsTable();
+    }
+
+    function onRoomRowDragStart(e, idx) {
+        draggedRoomIdx = idx;
+        e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function onRoomRowDragOver(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    }
+
+    function onRoomRowDrop(e, targetIdx) {
+        e.preventDefault();
+        if (draggedRoomIdx === null || draggedRoomIdx === targetIdx) return;
+        const rooms = getData(schoolDataKey('rooms'), []);
+        const [movedItem] = rooms.splice(draggedRoomIdx, 1);
+        rooms.splice(targetIdx, 0, movedItem);
+        draggedRoomIdx = null;
+        setData(schoolDataKey('rooms'), rooms);
+        renderRoomsTable();
     }
 
     function renderRoomsTable() {
         const rooms = getData(schoolDataKey('rooms'), []);
-        document.getElementById('roomsTableBody').innerHTML = rooms.map(r => {
-            const cRows = r.colRows || Array(r.cols).fill(r.rows || 5);
-            const cRowsText = cRows.map((cnt, idx) => `Col ${idx + 1}: <b>${cnt}</b>`).join(' | ');
+        document.getElementById('roomsTableBody').innerHTML = rooms.map((r, idx) => {
+            const cRows = r.colRows || Array(r.cols).fill(r.rows || 6);
+            const cRowsText = cRows.map((cnt, cIdx) => `Col ${cIdx + 1}: <b>${cnt}</b>`).join(' | ');
             return `
-                <tr class="border-b">
-                    <td class="p-2 border font-bold">${r.roomNo}</td>
+                <tr draggable="true"
+                    ondragstart="onRoomRowDragStart(event, ${idx})"
+                    ondragover="onRoomRowDragOver(event)"
+                    ondrop="onRoomRowDrop(event, ${idx})"
+                    class="border-b hover:bg-blue-50/50 cursor-move transition">
+                    <td class="p-2 border whitespace-nowrap">
+                        <span class="text-slate-400 font-bold mr-1" title="இழுத்து வரிசை மாற்றலாம்">☰</span>
+                        <button onclick="moveRoomOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 disabled:opacity-30 text-xs font-bold" title="மேலே நகர்த்து">⬆️</button>
+                        <button onclick="moveRoomOrder(${idx}, 1)" ${idx === rooms.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 disabled:opacity-30 text-xs font-bold" title="கீழே நகர்த்து">⬇️</button>
+                    </td>
+                    <td class="p-2 border font-black text-blue-950">${r.roomNo}</td>
                     <td class="p-2 border">${r.cols}</td>
                     <td class="p-2 border text-xs">${cRowsText}</td>
                     <td class="p-2 border">${r.perBench || 2}</td>
@@ -2853,7 +2904,6 @@
         setData(schoolDataKey('rooms'), rooms);
         renderRoomsTable();
     }
-
     // ---------------------------------------------------------
     // PAGE 5: EXAM TIMETABLE (SAVE / EDIT / DELETE)
     // ---------------------------------------------------------
