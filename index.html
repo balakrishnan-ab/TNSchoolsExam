@@ -4182,39 +4182,29 @@
         // Build Interactive Visual Seating Maps per Room (Drag & Drop + Click-to-Swap/Move)
         window.roomVisualData = {};
         window.selectedSeatSwap = null;
-
-        activeRooms.forEach(rm => {
+activeRooms.forEach(rm => {
             const students = roomSeatMap[rm.roomNo] || [];
             if (students.length === 0) return;
 
             const perBench = rm.perBench || 2;
-            const cRows = rm.colRows || Array(rm.cols).fill(rm.rows || 15);
+            const cRows = rm.colRows || Array(rm.cols).fill(rm.rows || 6);
             let ordered = [...students];
 
             const effectiveColRows = [...cRows];
-            let configuredBenches = effectiveColRows.reduce((a, b) => a + b, 0);
-            let neededBenches = Math.ceil(ordered.length / perBench);
+            const configuredBenches = effectiveColRows.reduce((a, b) => a + b, 0);
+            const totalSlots = configuredBenches * perBench;
             let overflowWarningHtml = '';
 
-            // Helper: Build vertical Seat Lanes (Lane 0 = Seat 1 down all benches, Lane 1 = Seat 2 down all benches, etc.)
-            // Rule: Keep SAME Grade (12th / 11th / 10th) in the SAME vertical lane; separate lanes by DIFFERENT Grade (or different Subject if 1 Grade);
-            // Leave remaining seats in a shorter lane EMPTY ('---') rather than placing same-grade students side-by-side!
-            let laneLists = Array.from({ length: perBench }, () => []);
+            const benchGrid = Array.from({ length: configuredBenches }, () => Array(perBench).fill(null));
 
             if (benchOrderMode === 'continuous') {
                 ordered.sort((a, b) => a.roll - b.roll);
-                const totalRenderedBenchesTmp = Math.max(configuredBenches, neededBenches);
-                const totalSlotsTmp = totalRenderedBenchesTmp * perBench;
-                const flatSlots = [];
-                for (let i = 0; i < totalSlotsTmp; i++) flatSlots.push(ordered[i] || null);
-                // Convert flat bench-by-bench slots into laneLists for unified rendering
-                for (let b = 0; b < totalRenderedBenchesTmp; b++) {
-                    for (let s = 0; s < perBench; s++) {
-                        laneLists[s].push(flatSlots[b * perBench + s] || null);
-                    }
+                for (let i = 0; i < Math.min(ordered.length, totalSlots); i++) {
+                    const b = Math.floor(i / perBench);
+                    const s = i % perBench;
+                    benchGrid[b][s] = ordered[i];
                 }
             } else {
-                // Sort students cleanly by Grade -> Subject -> Class/Section -> Roll Number
                 ordered.sort((a, b) => {
                     if (a.grade !== b.grade) return String(b.grade).localeCompare(String(a.grade), undefined, { numeric: true });
                     if (a.subject !== b.subject) return String(a.subject).localeCompare(String(b.subject));
@@ -4222,7 +4212,100 @@
                     return a.roll - b.roll;
                 });
 
-                // Group students by Grade (12, 11, 10...)
+                const gradeMap = new Map();
+                ordered.forEach(stu => {
+                    if (!gradeMap.has(stu.grade)) gradeMap.set(stu.grade, []);
+                    gradeMap.get(stu.grade).push(stu);
+                });
+                const gradeGroups = Array.from(gradeMap.values()).sort((a, b) => b.length - a.length);
+
+                if (gradeGroups.length === 2 && perBench === 3) {
+                    const gMajor = gradeGroups[0];
+                    const gMinor = gradeGroups[1];
+                    const halfMajor = Math.ceil(gMajor.length / 2);
+                    const splitGroups = [gMajor.slice(0, halfMajor), gMinor, gMajor.slice(halfMajor)].filter(g => g.length > 0);
+                    gradeGroups.length = 0;
+                    gradeGroups.push(...splitGroups);
+                } else if (gradeGroups.length === 1) {
+                    const subjMap = new Map();
+                    ordered.forEach(stu => {
+                        if (!subjMap.has(stu.subject)) subjMap.set(stu.subject, []);
+                        subjMap.get(stu.subject).push(stu);
+                    });
+                    const subjGroups = Array.from(subjMap.values()).sort((a, b) => b.length - a.length);
+                    if (subjGroups.length > 1) {
+                        gradeGroups.length = 0;
+                        gradeGroups.push(...subjGroups);
+                    }
+                }
+
+                const laneCursors = Array(perBench).fill(0);
+                const unplacedStudents = [];
+
+                gradeGroups.forEach((grp, gIdx) => {
+                    let targetLane = gIdx % perBench;
+                    if (laneCursors[targetLane] >= configuredBenches) {
+                        let bestLane = -1;
+                        let minUsed = configuredBenches;
+                        for (let s = 0; s < perBench; s++) {
+                            if (laneCursors[s] < minUsed) {
+                                minUsed = laneCursors[s];
+                                bestLane = s;
+                            }
+                        }
+                        if (bestLane !== -1) targetLane = bestLane;
+                    }
+
+                    grp.forEach(stu => {
+                        if (laneCursors[targetLane] < configuredBenches) {
+                            benchGrid[laneCursors[targetLane]][targetLane] = stu;
+                            laneCursors[targetLane]++;
+                        } else {
+                            let fallbackLane = -1;
+                            for (let s = 0; s < perBench; s++) {
+                                if (laneCursors[s] < configuredBenches) {
+                                    fallbackLane = s;
+                                    break;
+                                }
+                            }
+                            if (fallbackLane !== -1) {
+                                benchGrid[laneCursors[fallbackLane]][fallbackLane] = stu;
+                                laneCursors[fallbackLane]++;
+                            } else {
+                                unplacedStudents.push(stu);
+                            }
+                        }
+                    });
+                });
+
+                if (unplacedStudents.length > 0) {
+                    overflowWarningHtml = `<div class="mb-2 p-1.5 bg-red-50 border border-red-400 text-red-900 text-[11px] rounded text-center font-bold">⚠️ எச்சரிக்கை: அறையின் அதிகபட்ச கொள்ளளவை (${totalSlots}) விட ${unplacedStudents.length} மாணவர்கள் அதிகமாக உள்ளனர்!</div>`;
+                }
+            }
+
+            const slots = [];
+            for (let b = 0; b < configuredBenches; b++) {
+                for (let s = 0; s < perBench; s++) {
+                    slots.push(benchGrid[b][s] || null);
+                }
+            }
+
+            const roomGrp = summaryGroups.find(g => String(g.roomNo) === String(rm.roomNo));
+            window.roomVisualData[rm.roomNo] = {
+                rm: rm,
+                roomItems: roomGrp ? roomGrp.items : [],
+                studentCount: students.length,
+                selTitle: selTitle,
+                selDate: dispDate,
+                selSess: selSess,
+                perBench: perBench,
+                effectiveColRows: effectiveColRows,
+                totalRenderedBenches: configuredBenches,
+                overflowWarningHtml: overflowWarningHtml,
+                slots: slots,
+                initialSlots: slots.map(x => x ? { ...x } : null)
+            };
+        });                // Group students by Grade (12, 11, 10...)
                 const gradeMap = new Map();
                 ordered.forEach(stu => {
                     if (!gradeMap.has(stu.grade)) gradeMap.set(stu.grade, []);
