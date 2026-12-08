@@ -4183,38 +4183,29 @@
         window.roomVisualData = {};
         window.selectedSeatSwap = null;
 
-        activeRooms.forEach(rm => {
+     activeRooms.forEach(rm => {
             const students = roomSeatMap[rm.roomNo] || [];
             if (students.length === 0) return;
 
             const perBench = rm.perBench || 2;
-            const cRows = rm.colRows || Array(rm.cols).fill(rm.rows || 15);
+            const cRows = rm.colRows || Array(rm.cols).fill(rm.rows || 6);
             let ordered = [...students];
 
             const effectiveColRows = [...cRows];
-            let configuredBenches = effectiveColRows.reduce((a, b) => a + b, 0);
-            let neededBenches = Math.ceil(ordered.length / perBench);
+            const configuredBenches = effectiveColRows.reduce((a, b) => a + b, 0);
+            const totalSlots = configuredBenches * perBench;
             let overflowWarningHtml = '';
 
-            // Helper: Build vertical Seat Lanes (Lane 0 = Seat 1 down all benches, Lane 1 = Seat 2 down all benches, etc.)
-            // Rule: Keep SAME Grade (12th / 11th / 10th) in the SAME vertical lane; separate lanes by DIFFERENT Grade (or different Subject if 1 Grade);
-            // Leave remaining seats in a shorter lane EMPTY ('---') rather than placing same-grade students side-by-side!
-            let laneLists = Array.from({ length: perBench }, () => []);
+            const benchGrid = Array.from({ length: configuredBenches }, () => Array(perBench).fill(null));
 
             if (benchOrderMode === 'continuous') {
                 ordered.sort((a, b) => a.roll - b.roll);
-                const totalRenderedBenchesTmp = Math.max(configuredBenches, neededBenches);
-                const totalSlotsTmp = totalRenderedBenchesTmp * perBench;
-                const flatSlots = [];
-                for (let i = 0; i < totalSlotsTmp; i++) flatSlots.push(ordered[i] || null);
-                // Convert flat bench-by-bench slots into laneLists for unified rendering
-                for (let b = 0; b < totalRenderedBenchesTmp; b++) {
-                    for (let s = 0; s < perBench; s++) {
-                        laneLists[s].push(flatSlots[b * perBench + s] || null);
-                    }
+                for (let i = 0; i < Math.min(ordered.length, totalSlots); i++) {
+                    const b = Math.floor(i / perBench);
+                    const s = i % perBench;
+                    benchGrid[b][s] = ordered[i];
                 }
             } else {
-                // Sort students cleanly by Grade -> Subject -> Class/Section -> Roll Number
                 ordered.sort((a, b) => {
                     if (a.grade !== b.grade) return String(b.grade).localeCompare(String(a.grade), undefined, { numeric: true });
                     if (a.subject !== b.subject) return String(a.subject).localeCompare(String(b.subject));
@@ -4222,7 +4213,6 @@
                     return a.roll - b.roll;
                 });
 
-                // Group students by Grade (12, 11, 10...)
                 const gradeMap = new Map();
                 ordered.forEach(stu => {
                     if (!gradeMap.has(stu.grade)) gradeMap.set(stu.grade, []);
@@ -4230,87 +4220,74 @@
                 });
                 const gradeGroups = Array.from(gradeMap.values()).sort((a, b) => b.length - a.length);
 
-                if (gradeGroups.length >= perBench) {
-                    // Ideal: 2 Grades for 2-seater, or 3 Grades for 3-seater -> Each Grade gets its own dedicated vertical lane!
-                    // For 3-seater with 3 grades: Lane 0 = Grade 1 (e.g. 12th), Lane 1 = Grade 2 (e.g. 11th), Lane 2 = Grade 3 (e.g. 10th)
-                    for (let s = 0; s < perBench; s++) {
-                        laneLists[s] = [...gradeGroups[s]];
-                    }
-                    // If more than `perBench` grades exist, append remaining grades to the shortest lane
-                    for (let g = perBench; g < gradeGroups.length; g++) {
-                        let shortestIdx = 0;
-                        for (let s = 1; s < perBench; s++) {
-                            if (laneLists[s].length < laneLists[shortestIdx].length) shortestIdx = s;
-                        }
-                        laneLists[shortestIdx].push(...gradeGroups[g]);
-                    }
-                } else if (gradeGroups.length === 2 && perBench === 3) {
-                    // 2 Grades (e.g. 12th and 11th) on a 3-seater bench:
-                    // Middle Lane (Lane 1) = Second Grade (e.g. 11th) -> acts as separator barrier!
-                    // Left Lane (Lane 0) & Right Lane (Lane 2) = Split First Grade (e.g. 12th) into two halves (or by subject)!
+                if (gradeGroups.length === 2 && perBench === 3) {
                     const gMajor = gradeGroups[0];
                     const gMinor = gradeGroups[1];
                     const halfMajor = Math.ceil(gMajor.length / 2);
-                    laneLists[0] = gMajor.slice(0, halfMajor);
-                    laneLists[1] = [...gMinor];
-                    laneLists[2] = gMajor.slice(halfMajor);
+                    const splitGroups = [gMajor.slice(0, halfMajor), gMinor, gMajor.slice(halfMajor)].filter(g => g.length > 0);
+                    gradeGroups.length = 0;
+                    gradeGroups.push(...splitGroups);
                 } else if (gradeGroups.length === 1) {
-                    // Only 1 Grade in this room -> Group by Subject so different subjects occupy separate vertical lanes!
                     const subjMap = new Map();
                     ordered.forEach(stu => {
                         if (!subjMap.has(stu.subject)) subjMap.set(stu.subject, []);
                         subjMap.get(stu.subject).push(stu);
                     });
                     const subjGroups = Array.from(subjMap.values()).sort((a, b) => b.length - a.length);
-
-                    if (subjGroups.length >= perBench) {
-                        for (let s = 0; s < perBench; s++) {
-                            laneLists[s] = [...subjGroups[s]];
-                        }
-                        for (let sg = perBench; sg < subjGroups.length; sg++) {
-                            let shortestIdx = 0;
-                            for (let s = 1; s < perBench; s++) {
-                                if (laneLists[s].length < laneLists[shortestIdx].length) shortestIdx = s;
-                            }
-                            laneLists[shortestIdx].push(...subjGroups[sg]);
-                        }
-                    } else if (subjGroups.length === 2 && perBench === 3) {
-                        const sMajor = subjGroups[0];
-                        const sMinor = subjGroups[1];
-                        const halfSub = Math.ceil(sMajor.length / 2);
-                        laneLists[0] = sMajor.slice(0, halfSub);
-                        laneLists[1] = [...sMinor];
-                        laneLists[2] = sMajor.slice(halfSub);
-                    } else {
-                        // Single grade & single subject only -> distribute evenly across lanes
-                        const chunk = Math.ceil(ordered.length / perBench);
-                        for (let s = 0; s < perBench; s++) {
-                            laneLists[s] = ordered.slice(s * chunk, (s + 1) * chunk);
-                        }
+                    if (subjGroups.length > 1) {
+                        gradeGroups.length = 0;
+                        gradeGroups.push(...subjGroups);
                     }
                 }
 
-                // If any single lane has more students than `configuredBenches` while another lane still has empty capacity in the room,
-                // only spill excess beyond `configuredBenches` if room capacity permits; otherwise expand benches so lane purity stays intact!
-                const maxLaneLen = Math.max(...laneLists.map(l => l.length));
-                neededBenches = Math.max(neededBenches, maxLaneLen);
-            }
+                const laneCursors = Array(perBench).fill(0);
+                const unplacedStudents = [];
 
-            if (neededBenches > configuredBenches) {
-                const extraBenches = neededBenches - configuredBenches;
-                overflowWarningHtml = `<div class="mb-2 p-1.5 bg-amber-50 border border-amber-400 text-amber-950 text-[11px] rounded text-center font-semibold">ℹ️ குறிப்பு: ஒரே வகுப்பு வரிசை ஒழுங்கைப் பராமரிக்க (${neededBenches} வரிசைகள் தேவைப்படுவதால்) கூடுதல் பெஞ்சுகள் கீழே இணைக்கப்பட்டுள்ளன.</div>`;
-                for (let eb = 0; eb < extraBenches; eb++) {
-                    effectiveColRows[eb % rm.cols] = (effectiveColRows[eb % rm.cols] || 0) + 1;
+                gradeGroups.forEach((grp, gIdx) => {
+                    let targetLane = gIdx % perBench;
+                    if (laneCursors[targetLane] >= configuredBenches) {
+                        let bestLane = -1;
+                        let minUsed = configuredBenches;
+                        for (let s = 0; s < perBench; s++) {
+                            if (laneCursors[s] < minUsed) {
+                                minUsed = laneCursors[s];
+                                bestLane = s;
+                            }
+                        }
+                        if (bestLane !== -1) targetLane = bestLane;
+                    }
+
+                    grp.forEach(stu => {
+                        if (laneCursors[targetLane] < configuredBenches) {
+                            benchGrid[laneCursors[targetLane]][targetLane] = stu;
+                            laneCursors[targetLane]++;
+                        } else {
+                            let fallbackLane = -1;
+                            for (let s = 0; s < perBench; s++) {
+                                if (laneCursors[s] < configuredBenches) {
+                                    fallbackLane = s;
+                                    break;
+                                }
+                            }
+                            if (fallbackLane !== -1) {
+                                benchGrid[laneCursors[fallbackLane]][fallbackLane] = stu;
+                                laneCursors[fallbackLane]++;
+                            } else {
+                                unplacedStudents.push(stu);
+                            }
+                        }
+                    });
+                });
+
+                if (unplacedStudents.length > 0) {
+                    overflowWarningHtml = `<div class="mb-2 p-1.5 bg-red-50 border border-red-400 text-red-900 text-[11px] rounded text-center font-bold">⚠️ எச்சரிக்கை: அறையின் அதிகபட்ச கொள்ளளவை (${totalSlots}) விட ${unplacedStudents.length} மாணவர்கள் அதிகமாக உள்ளனர்!</div>`;
                 }
             }
-            const totalRenderedBenches = effectiveColRows.reduce((a, b) => a + b, 0);
 
-            // Map vertical `laneLists` across columns (Col 1 top-to-bottom, then Col 2 top-to-bottom...)
-            // Any bench position where a lane has no student remains `null` (Empty '---')!
             const slots = [];
-            for (let b = 0; b < totalRenderedBenches; b++) {
+            for (let b = 0; b < configuredBenches; b++) {
                 for (let s = 0; s < perBench; s++) {
-                    slots.push(laneLists[s][b] || null);
+                    slots.push(benchGrid[b][s] || null);
                 }
             }
 
@@ -4324,13 +4301,12 @@
                 selSess: selSess,
                 perBench: perBench,
                 effectiveColRows: effectiveColRows,
-                totalRenderedBenches: totalRenderedBenches,
+                totalRenderedBenches: configuredBenches,
                 overflowWarningHtml: overflowWarningHtml,
                 slots: slots,
                 initialSlots: slots.map(x => x ? { ...x } : null)
             };
         });
-
         renderAllVisualRooms();
         document.getElementById('generatedOutputArea').classList.remove('hidden');
         document.getElementById('generatedOutputArea').scrollIntoView({ behavior: 'smooth' });
