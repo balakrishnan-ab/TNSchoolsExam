@@ -9,11 +9,11 @@
     <script src="config.js"></script>
     <link rel="stylesheet" href="css/styles.css">
     <style>
-        /* அச்சு பக்கம் 1 & 2: நெடுவரிசை அகலம் குறைப்பு + மாணவர்கள் படிக்கும் அளவு தெளிவான எழுத்து */
+        /* அச்சு பக்கம் 1 & 2: குறுகிய நெடுவரிசை அகலம் + பெரிய, தெளிவான அச்சு எழுத்துக்கள் */
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 6mm 6mm;
+                margin: 5mm 5mm;
             }
             body {
                 background: #ffffff !important;
@@ -26,41 +26,57 @@
                 width: 100% !important;
             }
             .print-sheet-page .official-tbl {
-                width: 100% !important;
+                width: auto !important;
+                max-width: 100% !important;
+                margin: 0 auto !important;
                 table-layout: fixed !important;
                 border-collapse: collapse !important;
             }
-            .print-sheet-page .official-tbl th,
-            .print-sheet-page .official-tbl td {
+            .print-sheet-page .official-tbl th {
                 padding: 2px 3px !important;
-                font-size: 13.5px !important;
-                line-height: 1.15 !important;
-                word-wrap: break-word !important;
+                font-size: 13px !important;
+                font-weight: 900 !important;
+                line-height: 1.1 !important;
+                color: #000000 !important;
+            }
+            .print-sheet-page .official-tbl td {
+                padding: 1.5px 3px !important;
+                font-size: 14.5px !important;
+                font-weight: 800 !important;
+                line-height: 1.12 !important;
+                color: #000000 !important;
+                white-space: nowrap !important;
             }
             .print-sheet-page .print-room-no {
-                font-size: 28px !important;
+                font-size: 24px !important;
                 line-height: 1 !important;
                 font-weight: 900 !important;
+                text-align: center !important;
             }
             .print-sheet-page .print-roll-num {
-                font-size: 15px !important;
-                font-weight: 900 !important;
-            }
-            .print-sheet-page .print-room-total {
                 font-size: 16px !important;
                 font-weight: 900 !important;
+                text-align: center !important;
+            }
+            .print-sheet-page .print-room-total {
+                font-size: 18px !important;
+                font-weight: 900 !important;
+                text-align: center !important;
             }
             .print-sheet-page.density-high .official-tbl th,
             .print-sheet-page.density-high .official-tbl td {
-                padding: 1.5px 2.5px !important;
-                font-size: 12px !important;
-                line-height: 1.1 !important;
+                padding: 1px 2.5px !important;
+                font-size: 13px !important;
+                line-height: 1.08 !important;
             }
             .print-sheet-page.density-high .print-room-no {
-                font-size: 24px !important;
+                font-size: 21px !important;
             }
             .print-sheet-page.density-high .print-roll-num {
-                font-size: 13.5px !important;
+                font-size: 14.5px !important;
+            }
+            .print-sheet-page.density-high .print-room-total {
+                font-size: 16px !important;
             }
 
             /* ஒரு பக்கத்தில் 2 அறைகள் அச்சிடும் வசதி */
