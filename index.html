@@ -733,220 +733,139 @@
     <!-- ================================================================= -->
     <!-- PAGE 6: ROOM ALLOCATION & VISUAL SEATING CHART                    -->
     <!-- ================================================================= -->
-   // =========================================================================
-// CLASS REORDERING + LARGER FONTS + MAX CLASSES PER ROOM AUTO-FILL
-// =========================================================================
-function getCustomClassOrderKey() {
-    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
-    const examId = (typeof activeExamCycleId !== 'undefined' && activeExamCycleId) ? activeExamCycleId : 'default';
-    const sessionVal = document.getElementById('allocExamSelect')?.value || 'all';
-    return `alloc_cls_order_${schoolId}_${examId}_${sessionVal}`;
-}
+    <div id="workView-allocate" class="work-view hidden space-y-4">
+        <div class="bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
+            <div class="border-b pb-2 flex items-center justify-between gap-2">
+                <h2 class="text-base md:text-lg font-extrabold text-slate-900">🧮 6. அறை ஒதுக்கீடு & வரைபடம் (Room Allocation)</h2>
+                <span data-tip="தேர்வு தேதி & வேளையைத் தேர்ந்தெடுத்து '⚡ தானாக நிரப்பு' அழுத்தி, பின்னர் '🚀 Generate' அழுத்தவும்." class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full cursor-help">💡 உதவி / உதாரணம்</span>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch">
+                <div class="lg:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-2 flex flex-col justify-between">
+                    <label class="block text-[10px] font-extrabold text-slate-600 mb-1">1️⃣ தேதி & வேளை</label>
+                    <select id="allocExamSelect" onchange="initAllocationMatrix()" data-tip="தேர்வு தேதி & வேளையைத் தேர்ந்தெடுக்கவும்" class="w-full border border-blue-400 rounded px-1.5 py-1 bg-blue-50 text-blue-950 font-extrabold text-xs cursor-pointer"></select>
+                </div>
 
-function getOrderedSessionClasses(sessionClasses) {
-    if (!Array.isArray(sessionClasses) || sessionClasses.length === 0) return [];
-    const savedOrder = JSON.parse(localStorage.getItem(getCustomClassOrderKey()) || '[]');
-    if (!Array.isArray(savedOrder) || savedOrder.length === 0) return sessionClasses;
-
-    const map = new Map(sessionClasses.map(c => [String(c.id), c]));
-    const ordered = [];
-    savedOrder.forEach(id => {
-        if (map.has(String(id))) {
-            ordered.push(map.get(String(id)));
-            map.delete(String(id));
-        }
-    });
-    map.forEach(c => ordered.push(c));
-    return ordered;
-}
-
-function moveAllocClass(classId, delta) {
-    const selectEl = document.getElementById('allocExamSelect');
-    const sessionVal = selectEl ? selectEl.value : '';
-    const sessionClasses = (typeof getClassesForSession === 'function') ? getOrderedSessionClasses(getClassesForSession(sessionVal)) : [];
-    const ids = sessionClasses.map(c => String(c.id));
-    const idx = ids.indexOf(String(classId));
-    const targetIdx = idx + delta;
-    if (idx < 0 || targetIdx < 0 || targetIdx >= ids.length) return;
-
-    const temp = ids[idx];
-    ids[idx] = ids[targetIdx];
-    ids[targetIdx] = temp;
-
-    localStorage.setItem(getCustomClassOrderKey(), JSON.stringify(ids));
-    if (typeof initAllocationMatrix === 'function') initAllocationMatrix();
-}
-
-function resetClassOrderToDefault() {
-    localStorage.removeItem(getCustomClassOrderKey());
-    if (typeof initAllocationMatrix === 'function') initAllocationMatrix();
-}
-
-// அட்டவணைத் தலைப்பு & உள்ளீட்டுக் கட்டங்களைப் பெரிய எழுத்துக்களுடன் உருவாக்கும் உதவிச் சார்பு
-function renderLargeClassHeadersAndInputs(orderedClasses, selectedRooms, genderRule) {
-    const thead = document.getElementById('matrixHead');
-    const tbody = document.getElementById('matrixBody');
-    if (!thead || !tbody) return;
-
-    let headHtml = `
-        <tr class="bg-slate-200 text-slate-950 font-extrabold">
-            <th class="border border-slate-400 px-2.5 py-2 text-sm">Room</th>
-            <th class="border border-slate-400 px-2 py-2 text-sm">Cap</th>
-            <th class="border border-slate-400 px-2 py-2 text-sm">Rows</th>
-    `;
-
-    const columnsSpec = [];
-    if (genderRule === 'continuous') {
-        orderedClasses.forEach((cls, idx) => {
-            columnsSpec.push({ cls, gender: 'ALL', idx });
-            headHtml += `
-                <th class="border border-slate-400 px-2 py-2 bg-indigo-50 text-indigo-950 min-w-[104px]">
-                    <div class="flex items-center justify-between gap-1 mb-1">
-                        <button type="button" onclick="moveAllocClass('${cls.id}', -1)" title="இடதுபுறம் நகர்த்து" class="px-1.5 py-0.5 bg-white hover:bg-indigo-100 border border-indigo-300 rounded text-xs font-black">⬅️</button>
-                        <button type="button" onclick="moveAllocClass('${cls.id}', 1)" title="வலதுபுறம் நகர்த்து" class="px-1.5 py-0.5 bg-white hover:bg-indigo-100 border border-indigo-300 rounded text-xs font-black">➡️</button>
+                <div class="lg:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-2 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-[10px] font-extrabold text-slate-600">2️⃣ அறைகள்</label>
+                        <div class="flex gap-0.5 text-[9px]">
+                            <button type="button" onclick="toggleAllAllocRooms(true)" class="px-1 py-0.5 bg-blue-100 hover:bg-blue-200 text-blue-900 rounded font-bold">All</button>
+                            <button type="button" onclick="toggleAllAllocRooms(false)" class="px-1 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded font-bold">None</button>
+                        </div>
                     </div>
-                    <div class="text-sm md:text-base font-black leading-tight">${cls.className}</div>
-                    <div class="text-xs font-bold text-slate-700">[${cls.subCode}]</div>
-                    <div class="mt-1 text-xs md:text-sm font-extrabold text-indigo-900">மொ: <span id="tot_ALL_${cls.id}">${cls.totalCount || 0}</span></div>
-                    <div class="text-xs md:text-sm font-extrabold text-rose-700">மீ: <span id="rem_ALL_${cls.id}">${cls.totalCount || 0}</span></div>
-                </th>
-            `;
-        });
-    } else {
-        orderedClasses.forEach((cls, idx) => {
-            if ((cls.gCount || 0) > 0) {
-                columnsSpec.push({ cls, gender: 'G', idx });
-                headHtml += `
-                    <th class="border border-slate-400 px-2 py-2 bg-pink-50 text-pink-950 min-w-[104px]">
-                        <div class="flex items-center justify-between gap-1 mb-1">
-                            <button type="button" onclick="moveAllocClass('${cls.id}', -1)" title="இடதுபுறம் நகர்த்து" class="px-1.5 py-0.5 bg-white hover:bg-pink-100 border border-pink-300 rounded text-xs font-black">⬅️</button>
-                            <button type="button" onclick="moveAllocClass('${cls.id}', 1)" title="வலதுபுறம் நகர்த்து" class="px-1.5 py-0.5 bg-white hover:bg-pink-100 border border-pink-300 rounded text-xs font-black">➡️</button>
-                        </div>
-                        <div class="text-sm md:text-base font-black leading-tight">👧 ${cls.className}</div>
-                        <div class="text-xs font-bold text-slate-700">[${cls.subCode}]</div>
-                        <div class="mt-1 text-xs md:text-sm font-extrabold text-pink-900">மொ: <span id="tot_G_${cls.id}">${cls.gCount}</span></div>
-                        <div class="text-xs md:text-sm font-extrabold text-rose-700">மீ: <span id="rem_G_${cls.id}">${cls.gCount}</span></div>
-                    </th>
-                `;
-            }
-        });
-        orderedClasses.forEach((cls, idx) => {
-            if ((cls.bCount || 0) > 0) {
-                columnsSpec.push({ cls, gender: 'B', idx });
-                headHtml += `
-                    <th class="border border-slate-400 px-2 py-2 bg-blue-50 text-blue-950 min-w-[104px]">
-                        <div class="flex items-center justify-between gap-1 mb-1">
-                            <button type="button" onclick="moveAllocClass('${cls.id}', -1)" title="இடதுபுறம் நகர்த்து" class="px-1.5 py-0.5 bg-white hover:bg-blue-100 border border-blue-300 rounded text-xs font-black">⬅️</button>
-                            <button type="button" onclick="moveAllocClass('${cls.id}', 1)" title="வலதுபுறம் நகர்த்து" class="px-1.5 py-0.5 bg-white hover:bg-blue-100 border border-blue-300 rounded text-xs font-black">➡️</button>
-                        </div>
-                        <div class="text-sm md:text-base font-black leading-tight">👦 ${cls.className}</div>
-                        <div class="text-xs font-bold text-slate-700">[${cls.subCode}]</div>
-                        <div class="mt-1 text-xs md:text-sm font-extrabold text-blue-900">மொ: <span id="tot_B_${cls.id}">${cls.bCount}</span></div>
-                        <div class="text-xs md:text-sm font-extrabold text-rose-700">மீ: <span id="rem_B_${cls.id}">${cls.bCount}</span></div>
-                    </th>
-                `;
-            }
-        });
-    }
+                    <input type="text" inputmode="numeric" id="allocRoomCount" value="5" placeholder="5" data-tip="தேவைப்படும் அறைகளின் எண்ணிக்கை" onchange="applyRoomCountSelection()" class="w-full border border-slate-300 rounded px-1.5 py-1 bg-white font-black text-xs text-center">
+                </div>
 
-    headHtml += `<th class="border border-slate-400 px-2.5 py-2 bg-emerald-100 text-emerald-950 text-sm">Total</th></tr>`;
-    thead.innerHTML = headHtml;
+                <div class="lg:col-span-4 grid grid-cols-3 gap-1.5 text-center">
+                    <div class="bg-pink-50 border border-pink-200 rounded-lg p-1.5 flex flex-col justify-center">
+                        <div class="text-[10px] text-pink-800 font-extrabold">👧 மாணவிகள்</div>
+                        <div class="text-lg font-black text-pink-950 leading-tight" id="statGirls">0</div>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-1.5 flex flex-col justify-center">
+                        <div class="text-[10px] text-blue-800 font-extrabold">👦 மாணவர்கள்</div>
+                        <div class="text-lg font-black text-blue-950 leading-tight" id="statBoys">0</div>
+                    </div>
+                    <div id="statCapBox" class="bg-emerald-50 border border-emerald-300 rounded-lg p-1.5 flex flex-col justify-center">
+                        <div class="text-[10px] text-slate-700 font-extrabold">👥 தேர்வர்/இருக்கை</div>
+                        <div class="text-base font-black text-slate-950 leading-tight"><span id="statTotal">0</span>/<span id="statCap" class="text-emerald-700">0</span></div>
+                    </div>
+                </div>
 
-    let bodyHtml = '';
-    selectedRooms.forEach(rm => {
-        const rowsLabel = Array.isArray(rm.colRows) ? rm.colRows.join('+') : (rm.rows || '');
-        bodyHtml += `<tr class="hover:bg-slate-50">
-            <td class="border border-slate-400 px-2.5 py-2 font-black text-sm md:text-base bg-slate-50">${rm.roomNo}</td>
-            <td class="border border-slate-400 px-2 py-2 font-bold text-sm">${rm.maxCap}</td>
-            <td class="border border-slate-400 px-2 py-2 font-semibold text-xs md:text-sm text-slate-700">${rowsLabel}</td>`;
+                <div class="lg:col-span-4 bg-white text-slate-900 border-2 border-slate-300 rounded-lg p-2 flex flex-col justify-center space-y-1 shadow-2xs" data-tip="எக்செல் கால்குலேட்டர்: எ.கா: 48-11-19 அல்லது 212/5 எனத் தட்டச்சு செய்தால் வலதுபுறம் விடை உடனே காட்டும்">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-extrabold text-blue-800 shrink-0 w-9">fx 1:</span>
+                        <input type="text" id="excelCalcExpr1" oninput="evalMiniExcelCalc(1)" placeholder="48 - 11 - 19" class="flex-1 min-w-0 bg-slate-50 border border-slate-300 focus:border-blue-600 focus:bg-white rounded px-2 py-0.5 text-xs font-mono font-bold text-slate-900 focus:outline-none">
+                        <span class="text-slate-500 text-xs font-extrabold">=</span>
+                        <span id="excelCalcRes1" class="min-w-[54px] text-right bg-emerald-50 border border-emerald-400 text-emerald-900 font-mono font-black text-xs px-2 py-0.5 rounded">0</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-extrabold text-indigo-800 shrink-0 w-9">fx 2:</span>
+                        <input type="text" id="excelCalcExpr2" oninput="evalMiniExcelCalc(2)" placeholder="38 + 42" class="flex-1 min-w-0 bg-slate-50 border border-slate-300 focus:border-indigo-600 focus:bg-white rounded px-2 py-0.5 text-xs font-mono font-bold text-slate-900 focus:outline-none">
+                        <span class="text-slate-500 text-xs font-extrabold">=</span>
+                        <span id="excelCalcRes2" class="min-w-[54px] text-right bg-blue-50 border border-blue-400 text-blue-900 font-mono font-black text-xs px-2 py-0.5 rounded">0</span>
+                    </div>
+                </div>
+            </div>
 
-        columnsSpec.forEach(col => {
-            const inputId = `cell_${rm.id}_${col.gender}_${col.cls.id}`;
-            bodyHtml += `<td class="border border-slate-400 p-1">
-                <input type="number" min="0" id="${inputId}" data-room-id="${rm.id}" data-gender="${col.gender}" data-class-id="${col.cls.id}"
-                    value="0" oninput="onMatrixCellChange()"
-                    class="w-16 md:w-[68px] border border-slate-300 focus:border-blue-600 rounded px-1 py-1 text-center text-sm md:text-base font-black text-slate-900 bg-white">
-            </td>`;
-        });
+            <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold text-slate-700 shrink-0">🏫 அறைகள்:</span>
+                <div id="allocRoomCheckboxes" class="flex flex-wrap gap-1.5"></div>
+            </div>
 
-        bodyHtml += `<td class="border border-slate-400 px-2.5 py-2 font-black text-sm md:text-base bg-emerald-50 text-emerald-950" id="rowTot_${rm.id}">0</td></tr>`;
-    });
+            <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 px-3 py-2 rounded-lg flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <label data-tip="மாணவிகளுக்குத் தனி அறைகளும் மாணவர்களுக்குத் தனி அறைகளும் ஒதுக்கப்படும்" class="font-extrabold text-slate-800 cursor-pointer inline-flex items-center gap-1"><input type="radio" name="genderRule" value="strict" checked onchange="initAllocationMatrix()"> ஆண்/பெண் தனித்தனி</label>
+                    <label data-tip="முதலில் தனித்தனி அறைகள் நிரப்பப்பட்டு, மீதமுள்ளவர்கள் மட்டும் ஒன்றாக இணைக்கப்படுவர்" class="font-extrabold text-slate-800 cursor-pointer inline-flex items-center gap-1"><input type="radio" name="genderRule" value="hybrid" onchange="initAllocationMatrix()"> ஸ்மார்ட் கலப்பு</label>
+                    <label data-tip="ஆண், பெண் எனப் பிரிக்காமல் வகுப்பு மொத்த எண்ணிக்கையில் தொடர்ச்சியான தேர்வு எண்கள் படி நிரப்பப்படும்" class="font-extrabold text-blue-950 cursor-pointer inline-flex items-center gap-1"><input type="radio" name="genderRule" value="continuous" onchange="initAllocationMatrix()"> தொடர்ச்சியான எண்கள் (வகுப்பு மொத்தம்)</label>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="clearAllocationMatrix()" data-tip="அனைத்து அறை மதிப்புகளையும் பூஜ்ஜியமாக்கும்" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold px-2.5 py-1.5 rounded-lg text-xs">🧹 Clear</button>
+                    <button type="button" onclick="autoFillMatrix()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs shadow">⚡ தானாக நிரப்பு (Auto-Fill)</button>
+                </div>
+            </div>
 
-    tbody.innerHTML = bodyHtml;
-}
+            <div class="overflow-x-auto">
+                <table class="w-auto text-xs border-collapse border border-slate-400 text-center mx-auto" id="matrixTable">
+                    <thead id="matrixHead"></thead>
+                    <tbody id="matrixBody"></tbody>
+                </table>
+            </div>
 
-// ஒரு அறையில் அதிகபட்சம் எத்தனை வகுப்புகளைக் கலக்கலாம் என்பதைக் கணக்கிட்டு நிரப்பும் தானியங்கி வசதி
-function autoFillMatrixWithMaxClasses(selectedRooms, orderedClasses, genderRule) {
-    const maxClsInput = document.getElementById('maxClassesPerRoom');
-    const maxClasses = Math.max(1, parseInt(maxClsInput?.value, 10) || 2);
+            <div class="bg-slate-50 border p-3 rounded-lg grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="bg-white p-2.5 rounded border space-y-1">
+                    <div class="font-extrabold text-slate-700">🪑 பெஞ்ச் இருக்கை வரிசை:</div>
+                    <label data-tip="முதலில் வெவ்வேறு வகுப்பு (12th / 11th) மாணவர்களையும், தவிர்க்க முடியாவிடில் வெவ்வேறு பாட மாணவர்களையும் அடுத்தடுத்து அமரவைக்கும்" class="block font-bold text-blue-950 cursor-pointer"><input type="radio" name="benchOrderMode" value="interleave" checked> வெவ்வேறு வகுப்பு / பாடம் மாற்றி அமரவை (Anti-Malpractice)</label>
+                    <label data-tip="தேர்வு எண்கள் ஏறுவரிசையில் தொடர்ச்சியாக அமரவைக்கப்படும்" class="block font-semibold cursor-pointer"><input type="radio" name="benchOrderMode" value="continuous"> தொடர்ச்சியான தேர்வு எண் வரிசை (Continuous)</label>
+                </div>
+                <div class="bg-white p-2.5 rounded border space-y-1.5">
+                    <div class="font-extrabold text-slate-700">🖨️ அச்சு சுருக்கக் குறியீடுகள்:</div>
+                    <label class="block font-bold text-blue-900 cursor-pointer">
+                        <input type="checkbox" id="useShortSubjectPrint" checked class="w-3.5 h-3.5 mr-1">
+                        பாடங்களை சுருக்கக் குறியீட்டில் அச்சிடு (CS, MAT...)
+                    </label>
+                    <label class="block font-bold text-emerald-900 cursor-pointer">
+                        <input type="checkbox" id="useShortTeacherPrint" checked class="w-3.5 h-3.5 mr-1">
+                        ஆசிரியர்களை சுருக்கக் குறியீட்டில் அச்சிடு (RV...)
+                    </label>
+                </div>
+            </div>
 
-    // முதலில் அனைத்துக் கட்டங்களையும் 0 ஆக்குக
-    document.querySelectorAll('#matrixBody input[type="number"]').forEach(inp => inp.value = 0);
+            <div class="flex justify-end">
+                <button onclick="generateFinalOutputs()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-lg shadow text-sm">🚀 Generate Notice Board & Visual Seating Map</button>
+            </div>
+        </div>
 
-    // வகுப்பு வாரியாக மீதமுள்ள மாணவர்களைத் தயாரிக்க
-    const pools = [];
-    if (genderRule === 'continuous') {
-        orderedClasses.forEach(c => {
-            if ((c.totalCount || 0) > 0) {
-                pools.push({ key: `ALL_${c.id}`, gender: 'ALL', cls: c, rem: c.totalCount });
-            }
-        });
-    } else {
-        orderedClasses.forEach(c => {
-            if ((c.gCount || 0) > 0) pools.push({ key: `G_${c.id}`, gender: 'G', cls: c, rem: c.gCount });
-        });
-        orderedClasses.forEach(c => {
-            if ((c.bCount || 0) > 0) pools.push({ key: `B_${c.id}`, gender: 'B', cls: c, rem: c.bCount });
-        });
-    }
+        <!-- GENERATED OUTPUTS (PRINTABLE AREA) -->
+        <div id="generatedOutputArea" class="hidden space-y-5">
+            <div class="bg-white p-3.5 rounded-xl shadow border border-slate-200 space-y-2.5 no-print">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <span class="font-bold text-sm text-emerald-700">✅ அறை ஒதுக்கீடு & இருக்கை வரைபடம் தயார்!</span>
+                        <div id="activeSavedPlanBadge" class="hidden text-xs font-bold text-indigo-800 bg-indigo-50 border border-indigo-300 px-2 py-0.5 rounded mt-1 inline-block"></div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="saveCurrentSeatingPlan(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow">💾 Cloud-ல் சேமி</button>
+                        <button id="updateSavedPlanBtn" onclick="saveCurrentSeatingPlan(true)" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow">🔄 புதுப்பி</button>
+                        <button onclick="window.print()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow">🖨️ அச்சிடு (Print)</button>
+                        <button onclick="shareAllocationToWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow">📲 WhatsApp</button>
+                        <button onclick="downloadCSV()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded-lg text-xs">📥 CSV</button>
+                    </div>
+                </div>
+                <div class="pt-2 border-t flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <label class="font-bold text-slate-800 cursor-pointer inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-lg">
+                        <input type="checkbox" id="includeQpSummaryPrint" onchange="toggleQpSummaryVisibility()" class="w-3.5 h-3.5">
+                        📦 வினாத்தாள் தொகுப்பு (QP Packing Summary) அட்டவணையை அச்சில் இணை
+                    </label>
+                    <button onclick="switchWorkTab('saved')" class="text-blue-800 hover:underline font-bold">📂 சேமித்த அமைப்புகள் →</button>
+                </div>
+            </div>
 
-    let poolIdx = 0;
-    selectedRooms.forEach(rm => {
-        let roomRemCap = rm.maxCap || 0;
-        if (roomRemCap <= 0) return;
+            <div class="bg-white p-5 rounded-xl shadow" id="printableNoticeBoard"></div>
+            <div id="printableVisualCharts" class="space-y-5"></div>
+        </div>
+    </div>
 
-        // இந்த அறையில் அதிகபட்சம் 'maxClasses' வெவ்வேறு வகுப்புகளைத் தேர்ந்தெடுக்க
-        const chosenForRoom = [];
-        const usedClassIds = new Set();
-        let scanned = 0;
-
-        while (chosenForRoom.length < maxClasses && scanned < pools.length * 2 && pools.some(p => p.rem > 0)) {
-            const p = pools[poolIdx % pools.length];
-            poolIdx++;
-            scanned++;
-
-            if (p.rem <= 0) continue;
-            if (genderRule === 'strict' && chosenForRoom.length > 0 && chosenForRoom[0].gender !== p.gender) {
-                continue; // ஆண்/பெண் தனித்தனி விதி
-            }
-            if (!usedClassIds.has(p.cls.id)) {
-                chosenForRoom.push(p);
-                usedClassIds.add(p.cls.id);
-            }
-        }
-
-        if (chosenForRoom.length === 0) return;
-
-        // தேர்ந்தெடுக்கப்பட்ட வகுப்புகளுக்கு அறை கொள்ளளவை சமமாக/விகிதாச்சாரமாகப் பகிர்ந்தளித்தல்
-        let activeCount = chosenForRoom.length;
-        chosenForRoom.forEach((p, i) => {
-            if (roomRemCap <= 0 || p.rem <= 0) return;
-            const isLast = (i === chosenForRoom.length - 1);
-            const share = isLast ? roomRemCap : Math.ceil(roomRemCap / activeCount);
-            const assign = Math.min(p.rem, share, roomRemCap);
-
-            const inp = document.getElementById(`cell_${rm.id}_${p.gender}_${p.cls.id}`);
-            if (inp) {
-                inp.value = (parseInt(inp.value, 10) || 0) + assign;
-            }
-            p.rem -= assign;
-            roomRemCap -= assign;
-            activeCount = Math.max(1, activeCount - 1);
-        });
-    });
-
-    if (typeof onMatrixCellChange === 'function') onMatrixCellChange();
-}
     <!-- ================================================================= -->
     <!-- PAGE 7: SAVED SEATING PLANS                                       -->
     <!-- ================================================================= -->
