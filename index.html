@@ -8,6 +8,34 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* மேட்ரிக்ஸ் அட்டவணையில் வகுப்பு & எண்ணிக்கை எழுத்துக்கள் பெரியதாகவும் தெளிவாகவும் தெரிய */
+        #matrixTable th, #matrixTable td {
+            font-size: 0.95rem;
+        }
+        #matrixBody tr.matrix-row-draggable {
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+        #matrixBody tr.matrix-row-dragging {
+            opacity: 0.55;
+            background-color: #dbeafe !important;
+        }
+        #matrixBody input[type="number"] {
+            font-size: 1.05rem !important;
+            font-weight: 800 !important;
+            min-width: 56px;
+            padding: 4px 2px;
+        }
+        .matrix-class-label {
+            font-size: 1rem !important;
+            font-weight: 900 !important;
+        }
+        .matrix-count-badge {
+            font-size: 1.05rem !important;
+            font-weight: 900 !important;
+            padding: 2px 8px;
+        }
+    </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 <div id="smartTipPopup" class="no-print"></div>
@@ -737,7 +765,7 @@
         <div class="bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
             <div class="border-b pb-2 flex items-center justify-between gap-2">
                 <h2 class="text-base md:text-lg font-extrabold text-slate-900">🧮 6. அறை ஒதுக்கீடு & வரைபடம் (Room Allocation)</h2>
-                <span data-tip="தேர்வு தேதி & வேளையைத் தேர்ந்தெடுத்து '⚡ தானாக நிரப்பு' அழுத்தி, பின்னர் '🚀 Generate' அழுத்தவும்." class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full cursor-help">💡 உதவி / உதாரணம்</span>
+                <span data-tip="வகுப்புகளின் வரிசை (12, 10, 8 போன்றவை) மாற்ற ⬆️ / ⬇️ பொத்தான்களைப் பயன்படுத்தவும் அல்லது வரிசையை இழுத்து மாற்றவும். ஒரு அறையில் அதிகபட்சம் எத்தனை வகுப்புகளைக் கலக்கலாம் என்பதையும் தேர்வு செய்யலாம்." class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full cursor-help">💡 உதவி / உதாரணம்</span>
             </div>
             
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch">
@@ -793,20 +821,37 @@
                 <div id="allocRoomCheckboxes" class="flex flex-wrap gap-1.5"></div>
             </div>
 
-            <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 px-3 py-2 rounded-lg flex flex-wrap items-center justify-between gap-2">
+            <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 px-3 py-2.5 rounded-lg flex flex-wrap items-center justify-between gap-2.5">
                 <div class="flex flex-wrap items-center gap-3 text-xs">
                     <label data-tip="மாணவிகளுக்குத் தனி அறைகளும் மாணவர்களுக்குத் தனி அறைகளும் ஒதுக்கப்படும்" class="font-extrabold text-slate-800 cursor-pointer inline-flex items-center gap-1"><input type="radio" name="genderRule" value="strict" checked onchange="initAllocationMatrix()"> ஆண்/பெண் தனித்தனி</label>
                     <label data-tip="முதலில் தனித்தனி அறைகள் நிரப்பப்பட்டு, மீதமுள்ளவர்கள் மட்டும் ஒன்றாக இணைக்கப்படுவர்" class="font-extrabold text-slate-800 cursor-pointer inline-flex items-center gap-1"><input type="radio" name="genderRule" value="hybrid" onchange="initAllocationMatrix()"> ஸ்மார்ட் கலப்பு</label>
                     <label data-tip="ஆண், பெண் எனப் பிரிக்காமல் வகுப்பு மொத்த எண்ணிக்கையில் தொடர்ச்சியான தேர்வு எண்கள் படி நிரப்பப்படும்" class="font-extrabold text-blue-950 cursor-pointer inline-flex items-center gap-1"><input type="radio" name="genderRule" value="continuous" onchange="initAllocationMatrix()"> தொடர்ச்சியான எண்கள் (வகுப்பு மொத்தம்)</label>
                 </div>
-                <div class="flex items-center gap-1.5">
+
+                <!-- NEW: MAX CLASSES TO MIX PER ROOM + AUTO-FILL -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5 bg-white border border-amber-400 px-2.5 py-1 rounded-lg shadow-2xs" data-tip="ஒரு தேர்வு அறையில் அதிகபட்சம் எத்தனை வகுப்பு (12, 10, 8 போன்றவை) மாணவர்களைக் கலக்கலாம் என்பதைத் தேர்வு செய்யவும்">
+                        <label for="maxClassesPerRoom" class="text-xs font-extrabold text-blue-950 whitespace-nowrap">🏫 ஒரு அறையில் அதிகபட்ச வகுப்புகள்:</label>
+                        <select id="maxClassesPerRoom" class="border border-blue-400 rounded px-2 py-0.5 text-xs font-black text-blue-950 bg-blue-50 cursor-pointer">
+                            <option value="1">1 வகுப்பு மட்டும்</option>
+                            <option value="2" selected>2 வகுப்புகள் (எ.கா: 12 & 10)</option>
+                            <option value="3">3 வகுப்புகள் (எ.கா: 12, 10 & 8)</option>
+                            <option value="4">4 வகுப்புகள்</option>
+                            <option value="99">வரம்பற்றது (All)</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="resetCustomRowOrder()" data-tip="வகுப்புகளின் வரிசையை இயல்புநிலைக்கு மீட்டமைக்கும்" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold px-2.5 py-1.5 rounded-lg text-xs">🔃 வரிசை மீட்டமை</button>
                     <button type="button" onclick="clearAllocationMatrix()" data-tip="அனைத்து அறை மதிப்புகளையும் பூஜ்ஜியமாக்கும்" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold px-2.5 py-1.5 rounded-lg text-xs">🧹 Clear</button>
                     <button type="button" onclick="autoFillMatrix()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs shadow">⚡ தானாக நிரப்பு (Auto-Fill)</button>
                 </div>
             </div>
 
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-600">
+                <span class="font-bold text-indigo-900">↕️ வகுப்பு வரிசையை மாற்ற: ஒவ்வொரு வரிசையின் இடதுபுறம் உள்ள <b>⬆️ / ⬇️</b> பொத்தான்களை அழுத்தவும் (அல்லது இழுத்து விடவும்).</span>
+            </div>
+
             <div class="overflow-x-auto">
-                <table class="w-auto text-xs border-collapse border border-slate-400 text-center mx-auto" id="matrixTable">
+                <table class="w-auto text-sm border-collapse border border-slate-400 text-center mx-auto" id="matrixTable">
                     <thead id="matrixHead"></thead>
                     <tbody id="matrixBody"></tbody>
                 </table>
@@ -1010,7 +1055,7 @@
                     👥 மாணவர் & தேர்வு எண்கள்
                 </label>
                 <label class="font-bold text-slate-800 cursor-pointer inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded border">
-                    <input type="checkbox" id="repChkRooms" onchange="renderReportsPage()" class="w-3.5 h-3.5">
+                    <input type="checkbox" id="repChkRooms" checked onchange="renderReportsPage()" class="w-3.5 h-3.5">
                     🚪 அறைகள் கொள்ளளவு
                 </label>
             </div>
