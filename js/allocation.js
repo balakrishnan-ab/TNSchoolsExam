@@ -1433,3 +1433,271 @@ function downloadCSV() {
     link.download = "Exam_Room_Allocation.csv";
     link.click();
 }
+// =========================================================================
+// ROW REORDERING, LARGE FONT ENHANCEMENT & MAX CLASSES PER ROOM AUTO-FILL
+// =========================================================================
+
+function getMatrixOrderStorageKey() {
+    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
+    const sessionKey = document.getElementById('allocExamSelect')?.value || 'default';
+    return `esp_matrix_row_order_${schoolId}_${sessionKey}`;
+}
+
+function getSavedMatrixRowOrder() {
+    try {
+        return JSON.parse(localStorage.getItem(getMatrixOrderStorageKey()) || '[]');
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveCurrentMatrixRowOrder() {
+    const tbody = document.getElementById('matrixBody');
+    if (!tbody) return;
+    const keys = Array.from(tbody.querySelectorAll('tr[data-row-key]')).map(tr => tr.dataset.rowKey);
+    localStorage.setItem(getMatrixOrderStorageKey(), JSON.stringify(keys));
+}
+
+function resetCustomRowOrder() {
+    localStorage.removeItem(getMatrixOrderStorageKey());
+    if (typeof initAllocationMatrix === 'function') {
+        initAllocationMatrix();
+    }
+}
+
+function moveMatrixRow(btn, direction) {
+    const tr = btn.closest('tr');
+    const tbody = document.getElementById('matrixBody');
+    if (!tr || !tbody) return;
+
+    if (direction === -1 && tr.previousElementSibling) {
+        tbody.insertBefore(tr, tr.previousElementSibling);
+    } else if (direction === 1 && tr.nextElementSibling) {
+        tbody.insertBefore(tr.nextElementSibling, tr);
+    }
+    saveCurrentMatrixRowOrder();
+    if (typeof recalcMatrixTotals === 'function') recalcMatrixTotals();
+}
+
+// Enhance matrix rows with Up/Down controls, Drag & Drop, and Larger Typography
+function enhanceAllocationMatrixUI() {
+    const tbody = document.getElementById('matrixBody');
+    const thead = document.getElementById('matrixHead');
+    if (!tbody || !thead) return;
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    if (rows.length === 0) return;
+
+    // Add Order column header if not present
+    const headRow = thead.querySelector('tr');
+    if (headRow && !headRow.querySelector('.order-col-th')) {
+        const th = document.createElement('th');
+        th.className = 'p-2 border bg-slate-200 text-xs font-extrabold order-col-th';
+        th.textContent = 'வரிசை';
+        headRow.insertBefore(th, headRow.firstChild);
+    }
+
+    // Assign stable row keys and apply saved order
+    rows.forEach((tr, idx) => {
+        if (tr.dataset.enhanced === '1') return;
+        const firstCellText = (tr.cells[0]?.textContent || '').trim();
+        const rowKey = firstCellText || `row_${idx}`;
+        tr.dataset.rowKey = rowKey;
+        tr.dataset.enhanced = '1';
+        tr.classList.add('matrix-row-draggable');
+        tr.setAttribute('draggable', 'true');
+
+        // Make class name & student count cells larger and bolder
+        if (tr.cells[0]) tr.cells[0].classList.add('matrix-class-label', 'px-3', 'py-2');
+        if (tr.cells[1]) tr.cells[1].classList.add('matrix-count-badge');
+
+        // Insert Move Up / Down handle cell
+        const orderTd = document.createElement('td');
+        orderTd.className = 'p-1 border bg-slate-100 whitespace-nowrap select-none';
+        orderTd.innerHTML = `
+            <div class="inline-flex items-center gap-1">
+                <span class="cursor-grab text-slate-400 font-bold text-sm" title="இழுத்து மாற்றவும்">⠿</span>
+                <button type="button" onclick="moveMatrixRow(this, -1)" title="மேலே நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1.5 py-0.5 text-xs font-black text-blue-900">⬆️</button>
+                <button type="button" onclick="moveMatrixRow(this, 1)" title="கீழே நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1.5 py-0.5 text-xs font-black text-blue-900">⬇️</button>
+            </div>
+        `;
+        tr.insertBefore(orderTd, tr.firstChild);
+    });
+
+    // Apply saved row order if available
+    const savedOrder = getSavedMatrixRowOrder();
+    if (savedOrder.length > 0) {
+        const currentRows = Array.from(tbody.querySelectorAll('tr[data-row-key]'));
+        currentRows.sort((a, b) => {
+            const ia = savedOrder.indexOf(a.dataset.rowKey);
+            const ib = savedOrder.indexOf(b.dataset.rowKey);
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        });
+        currentRows.forEach(r => tbody.appendChild(r));
+    }
+
+    // Attach Drag & Drop listeners once
+    if (!tbody.dataset.dndBound) {
+        tbody.dataset.dndBound = '1';
+        let draggedRow = null;
+
+        tbody.addEventListener('dragstart', (e) => {
+            const tr = e.target.closest('tr[data-row-key]');
+            if (!tr) return;
+            draggedRow = tr;
+            tr.classList.add('matrix-row-dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        });
+
+        tbody.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            const targetRow = e.target.closest('tr[data-row-key]');
+            if (!draggedRow || !targetRow || draggedRow === targetRow) return;
+            const rect = targetRow.getBoundingClientRect();
+            const after = (e.clientY - rect.top) > (rect.height / 2);
+            tbody.insertBefore(draggedRow, after ? targetRow.nextSibling : targetRow);
+        });
+
+        tbody.addEventListener('dragend', () => {
+            if (draggedRow) draggedRow.classList.remove('matrix-row-dragging');
+            draggedRow = null;
+            saveCurrentMatrixRowOrder();
+            if (typeof recalcMatrixTotals === 'function') recalcMatrixTotals();
+        });
+    }
+}
+
+// Extract Grade/Class Level (e.g., "12" from "12-A1 (Girls)", "10" from "10-B", "8" from "8-A")
+function extractGradeLevel(rowLabel) {
+    const match = String(rowLabel || '').trim().match(/^(\d+)/);
+    return match ? match[1] : String(rowLabel || '').split(/[-\s(]/)[0].trim();
+}
+
+// Wrap existing initAllocationMatrix so UI enhancements run automatically
+if (typeof window.initAllocationMatrix === 'function' && !window._origInitAllocationMatrix) {
+    window._origInitAllocationMatrix = window.initAllocationMatrix;
+    window.initAllocationMatrix = function (...args) {
+        const res = window._origInitAllocationMatrix.apply(this, args);
+        enhanceAllocationMatrixUI();
+        return res;
+    };
+}
+
+// Smart Auto-Fill respecting Row Order & Max Classes per Room (e.g. 12, 10, 8)
+window.autoFillMatrix = function () {
+    const tbody = document.getElementById('matrixBody');
+    const thead = document.getElementById('matrixHead');
+    if (!tbody || !thead) return;
+
+    const maxClasses = parseInt(document.getElementById('maxClassesPerRoom')?.value || '2', 10);
+    const genderRule = document.querySelector('input[name="genderRule"]:checked')?.value || 'strict';
+
+    const rows = Array.from(tbody.querySelectorAll('tr[data-row-key]'));
+    if (rows.length === 0) return;
+
+    // Identify room columns from inputs in first row
+    const firstRowInputs = Array.from(rows[0].querySelectorAll('input[type="number"]'));
+    const numRooms = firstRowInputs.length;
+    if (numRooms === 0) return;
+
+    // Read room capacities from header or dataset
+    const headerCells = Array.from(thead.querySelectorAll('th'));
+    const roomCaps = [];
+    for (let r = 0; r < numRooms; r++) {
+        // Look for capacity in header text like "Room 2 (20)" or input max attribute
+        const inpMax = parseInt(firstRowInputs[r].getAttribute('max') || '0', 10);
+        if (inpMax > 0) {
+            roomCaps.push(inpMax);
+        } else {
+            const th = headerCells[headerCells.length - numRooms + r];
+            const capMatch = th?.textContent?.match(/\((\d+)\)/);
+            roomCaps.push(capMatch ? parseInt(capMatch[1], 10) : 20);
+        }
+    }
+
+    // Clear all existing inputs first
+    rows.forEach(tr => {
+        tr.querySelectorAll('input[type="number"]').forEach(inp => { inp.value = 0; });
+    });
+
+    // Build queue in exact user-arranged row order
+    const queue = rows.map((tr, rIdx) => {
+        const label = (tr.querySelector('.matrix-class-label')?.textContent || '').trim();
+        const totalBadge = (tr.querySelector('.matrix-count-badge')?.textContent || '0').replace(/\D/g, '');
+        const count = parseInt(totalBadge || '0', 10);
+        const gender = /girl|மாணவி|\(G\)/i.test(label) ? 'G' : (/boy|மாணவர்|\(B\)/i.test(label) ? 'B' : 'M');
+        return {
+            rIdx,
+            tr,
+            label,
+            grade: extractGradeLevel(label),
+            gender,
+            remaining: count,
+            inputs: Array.from(tr.querySelectorAll('input[type="number"]'))
+        };
+    }).filter(item => item.remaining > 0);
+
+    // Track room usage: remaining capacity, distinct grades mixed, and gender lock
+    const roomsState = roomCaps.map((cap, idx) => ({
+        idx,
+        cap,
+        rem: cap,
+        grades: new Set(),
+        gender: null
+    }));
+
+    // Fill room-by-room in row order while obeying maxClasses per room & gender rule
+    for (const item of queue) {
+        for (const rm of roomsState) {
+            if (item.remaining <= 0) break;
+            if (rm.rem <= 0) continue;
+
+            // Enforce Gender Rule
+            if (genderRule === 'strict' && rm.gender && item.gender !== 'M' && rm.gender !== item.gender) {
+                continue;
+            }
+
+            // Enforce Max Classes (Grades) per Room constraint
+            const alreadyInRoom = rm.grades.has(item.grade);
+            if (!alreadyInRoom && rm.grades.size >= maxClasses) {
+                continue;
+            }
+
+            // Allocate seats (balanced per class if multiple classes share the room)
+            const targetShare = maxClasses > 1 && rm.grades.size === 0
+                ? Math.min(rm.rem, Math.ceil(rm.cap / maxClasses))
+                : rm.rem;
+
+            const alloc = Math.min(item.remaining, rm.rem, Math.max(1, targetShare));
+            if (alloc > 0) {
+                const currentVal = parseInt(item.inputs[rm.idx].value || '0', 10);
+                item.inputs[rm.idx].value = currentVal + alloc;
+                item.remaining -= alloc;
+                rm.rem -= alloc;
+                rm.grades.add(item.grade);
+                if (!rm.gender && item.gender !== 'M') rm.gender = item.gender;
+            }
+        }
+
+        // Second pass for any leftover students of this class if rooms still have space & grade limit allows
+        for (const rm of roomsState) {
+            if (item.remaining <= 0) break;
+            if (rm.rem <= 0) continue;
+            if (genderRule === 'strict' && rm.gender && item.gender !== 'M' && rm.gender !== item.gender) continue;
+            if (!rm.grades.has(item.grade) && rm.grades.size >= maxClasses) continue;
+
+            const alloc = Math.min(item.remaining, rm.rem);
+            if (alloc > 0) {
+                const currentVal = parseInt(item.inputs[rm.idx].value || '0', 10);
+                item.inputs[rm.idx].value = currentVal + alloc;
+                item.remaining -= alloc;
+                rm.rem -= alloc;
+                rm.grades.add(item.grade);
+            }
+        }
+    }
+
+    // Trigger recalculation / UI update if function exists in allocation.js
+    if (typeof updateMatrixStats === 'function') updateMatrixStats();
+    if (typeof recalcMatrixTotals === 'function') recalcMatrixTotals();
+};
