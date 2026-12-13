@@ -100,6 +100,52 @@ function extractGradeKey(classLabel) {
     return m ? m[1] : String(classLabel || '').split('-')[0].trim();
 }
 
+function getColOrderStorageKey() {
+    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
+    const sessionKey = document.getElementById('allocExamSelect')?.value || 'default';
+    return `esp_matrix_col_keys_${schoolId}_${sessionKey}`;
+}
+
+function applySavedColumnOrder() {
+    try {
+        const savedKeys = JSON.parse(localStorage.getItem(getColOrderStorageKey()) || '[]');
+        if (!Array.isArray(savedKeys) || savedKeys.length === 0) return;
+        const posMap = new Map(savedKeys.map((k, idx) => [k, idx]));
+        matrixColumns.sort((a, b) => {
+            const pa = posMap.has(a.key) ? posMap.get(a.key) : 9999;
+            const pb = posMap.has(b.key) ? posMap.get(b.key) : 9999;
+            return pa - pb;
+        });
+    } catch (e) {}
+}
+
+function saveColumnOrderToStorage() {
+    try {
+        const keys = matrixColumns.map(c => c.key);
+        localStorage.setItem(getColOrderStorageKey(), JSON.stringify(keys));
+    } catch (e) {}
+}
+
+function resetCustomRowOrder() {
+    localStorage.removeItem(getColOrderStorageKey());
+    initAllocationMatrix();
+}
+
+function moveMatrixColumn(colKey, direction) {
+    const idx = matrixColumns.findIndex(c => c.key === colKey);
+    if (idx === -1) return;
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= matrixColumns.length) return;
+    if (matrixColumns[idx].gender !== matrixColumns[targetIdx].gender) return;
+
+    const temp = matrixColumns[idx];
+    matrixColumns[idx] = matrixColumns[targetIdx];
+    matrixColumns[targetIdx] = temp;
+
+    saveColumnOrderToStorage();
+    renderMatrixTable();
+}
+
 function initAllocationMatrix() {
     const examVal = document.getElementById('allocExamSelect').value;
     if (!examVal) return;
@@ -200,6 +246,8 @@ function initAllocationMatrix() {
         });
     }
 
+    applySavedColumnOrder();
+
     const totCap = activeRooms.reduce((acc, r) => acc + r.capacity, 0);
     const grandStu = totGirls + totBoys;
     document.getElementById('statGirls').textContent = totGirls;
@@ -245,30 +293,39 @@ function renderMatrixTable() {
 
     let groupHeaderHtml = '';
     if (allCols.length > 0) {
-        groupHeaderHtml = `<th colspan="${allCols.length}" class="border border-slate-400 p-1 bg-indigo-100 text-indigo-950 font-extrabold">வகுப்பு மொத்தம் (Continuous Roll No)</th>`;
+        groupHeaderHtml = `<th colspan="${allCols.length}" class="border border-slate-400 p-1.5 bg-indigo-100 text-indigo-950 font-black text-sm">வகுப்பு மொத்தம் (Continuous Roll No)</th>`;
     } else {
         groupHeaderHtml = `
-            ${girlsCols.length ? `<th colspan="${girlsCols.length}" class="border border-slate-400 p-1 bg-pink-100 text-pink-900">Girls (மாணவிகள்)</th>` : ''}
-            ${boysCols.length ? `<th colspan="${boysCols.length}" class="border border-slate-400 p-1 bg-blue-100 text-blue-900">Boys (மாணவர்கள்)</th>` : ''}
+            ${girlsCols.length ? `<th colspan="${girlsCols.length}" class="border border-slate-400 p-1.5 bg-pink-100 text-pink-950 font-black text-sm">Girls (மாணவிகள்)</th>` : ''}
+            ${boysCols.length ? `<th colspan="${boysCols.length}" class="border border-slate-400 p-1.5 bg-blue-100 text-blue-950 font-black text-sm">Boys (மாணவர்கள்)</th>` : ''}
         `;
     }
 
     let headHtml = `
         <tr class="bg-slate-200 font-bold">
-            <th rowspan="3" class="sticky-room-col bg-slate-200 border border-slate-400 px-1.5 py-1" style="width:42px; min-width:42px;">Room</th>
-            <th rowspan="3" class="border border-slate-400 px-1.5 py-1" style="width:46px;">Cap</th>
-            <th rowspan="3" class="border border-slate-400 px-1.5 py-1" style="width:54px;">Rows</th>
+            <th rowspan="3" class="sticky-room-col bg-slate-200 border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:46px; min-width:46px;">Room</th>
+            <th rowspan="3" class="border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:48px;">Cap</th>
+            <th rowspan="3" class="border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:56px;">Rows</th>
             ${groupHeaderHtml}
-            <th rowspan="3" class="sticky-total-col bg-emerald-100 border border-slate-400 px-1.5 py-1" style="width:50px; min-width:50px;">Total</th>
+            <th rowspan="3" class="sticky-total-col bg-emerald-100 border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:54px; min-width:54px;">Total</th>
         </tr>
         <tr class="bg-amber-100 font-semibold">
-            ${matrixColumns.map(c => `<th class="border border-slate-400 px-1 py-1" style="min-width:62px; max-width:74px;">${c.classLabel}<br><span class="text-[10px] text-slate-700">[${c.subjectCode}]</span></th>`).join('')}
+            ${matrixColumns.map(c => `
+                <th class="border border-slate-400 px-1 py-1.5 text-sm font-black text-slate-950" style="min-width:74px; max-width:90px;">
+                    <div class="leading-tight">${c.classLabel}</div>
+                    <div class="text-xs font-extrabold text-slate-700">[${c.subjectCode}]</div>
+                    <div class="flex justify-center gap-1 mt-1 no-print">
+                        <button type="button" onclick="moveMatrixColumn('${c.key}', -1)" title="இடதுபுறம் நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1 text-[11px] font-black text-blue-900">⬅️</button>
+                        <button type="button" onclick="moveMatrixColumn('${c.key}', 1)" title="வலதுபுறம் நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1 text-[11px] font-black text-blue-900">➡️</button>
+                    </div>
+                </th>
+            `).join('')}
         </tr>
-        <tr class="bg-slate-50 text-[10px]">
+        <tr class="bg-slate-50 text-xs">
             ${matrixColumns.map(c => {
                 const rem = remMap[c.key];
-                const badgeCls = rem === 0 ? 'text-emerald-700 font-extrabold' : (rem < 0 ? 'text-red-600 font-extrabold' : 'text-amber-800 font-extrabold');
-                return `<th class="border border-slate-400 px-1 py-0.5">மொ: ${c.maxCount}<br><span class="${badgeCls}">மீ: ${rem}</span></th>`;
+                const badgeCls = rem === 0 ? 'text-emerald-700 font-black text-sm' : (rem < 0 ? 'text-red-600 font-black text-sm' : 'text-amber-900 font-black text-sm');
+                return `<th class="border border-slate-400 px-1 py-1"><span class="text-sm font-black text-slate-900">மொ: ${c.maxCount}</span><br><span class="${badgeCls}">மீ: ${rem}</span></th>`;
             }).join('')}
         </tr>
     `;
@@ -285,7 +342,7 @@ function renderMatrixTable() {
                     onkeydown="if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();}"
                     onwheel="this.blur()"
                     onchange="updateMatrixCell('${rm.roomNo}', '${col.key}', this.value)"
-                    class="no-spin w-11 text-center border rounded py-0.5 px-0.5 font-extrabold text-xs ${val > 0 ? 'bg-yellow-50 border-amber-400 text-slate-950' : 'text-slate-500'}">
+                    class="no-spin w-12 text-center border rounded py-1 px-0.5 font-black text-base ${val > 0 ? 'bg-yellow-50 border-amber-400 text-slate-950' : 'text-slate-500'}">
             </td>`;
         }).join('');
 
@@ -293,11 +350,11 @@ function renderMatrixTable() {
         const overCap = rowSum > rm.capacity;
         return `
             <tr>
-                <td class="sticky-room-col bg-slate-100 border border-slate-400 px-1 py-1 font-black text-xs">${rm.roomNo}</td>
-                <td class="border border-slate-400 px-1 py-1 font-semibold bg-white text-[11px]">${rm.capacity}</td>
-                <td class="border border-slate-400 px-1 py-1 text-[10px] bg-white whitespace-nowrap">${cRows.join('+')}</td>
+                <td class="sticky-room-col bg-slate-100 border border-slate-400 px-1.5 py-1 font-black text-base">${rm.roomNo}</td>
+                <td class="border border-slate-400 px-1 py-1 font-extrabold bg-white text-sm">${rm.capacity}</td>
+                <td class="border border-slate-400 px-1 py-1 text-xs font-bold bg-white whitespace-nowrap">${cRows.join('+')}</td>
                 ${cells}
-                <td class="sticky-total-col border border-slate-400 px-1 py-1 font-black text-xs ${overCap ? 'bg-red-200 text-red-900' : 'bg-emerald-50 text-emerald-900'}">
+                <td class="sticky-total-col border border-slate-400 px-1.5 py-1 font-black text-base ${overCap ? 'bg-red-200 text-red-900' : 'bg-emerald-50 text-emerald-900'}">
                     ${rowSum}${overCap ? '⚠️' : ''}
                 </td>
             </tr>
@@ -332,184 +389,97 @@ function updateMatrixCell(roomNo, colKey, val) {
     renderMatrixTable();
 }
 
-function distributeColsEquallyAcrossRooms(targetRooms, colsList, rem, roomCapRem) {
-    if (!targetRooms.length || !colsList.length) return;
-    const totalStudents = colsList.reduce((s, c) => s + rem[c.key], 0);
-    if (totalStudents <= 0) return;
-
-    const totalCap = targetRooms.reduce((s, rm) => s + roomCapRem[rm.roomNo], 0);
-    if (totalCap <= 0) return;
-
-    const equalShare = Math.ceil(totalStudents / targetRooms.length);
-    const roomTargetQuota = {};
-    let assignedTargetSum = 0;
-
-    targetRooms.forEach(rm => {
-        const cap = roomCapRem[rm.roomNo];
-        const q = Math.min(cap, equalShare);
-        roomTargetQuota[rm.roomNo] = q;
-        assignedTargetSum += q;
-    });
-
-    let leftoverToAssign = Math.min(totalStudents, totalCap) - assignedTargetSum;
-    while (leftoverToAssign > 0) {
-        let progressed = false;
-        for (const rm of targetRooms) {
-            if (leftoverToAssign <= 0) break;
-            if (roomTargetQuota[rm.roomNo] < roomCapRem[rm.roomNo]) {
-                roomTargetQuota[rm.roomNo] += 1;
-                leftoverToAssign -= 1;
-                progressed = true;
-            }
-        }
-        if (!progressed) break;
-    }
-
-    targetRooms.forEach(rm => {
-        const targetForThisRoom = roomTargetQuota[rm.roomNo];
-        if (targetForThisRoom <= 0) return;
-        const tempCapMap = { [rm.roomNo]: targetForThisRoom };
-        fillRoomGradeBalanced(rm, colsList, rem, tempCapMap);
-        const actuallyTaken = targetForThisRoom - tempCapMap[rm.roomNo];
-        roomCapRem[rm.roomNo] -= actuallyTaken;
-    });
-
-    let remAfter = colsList.reduce((s, c) => s + rem[c.key], 0);
-    while (remAfter > 0) {
-        let anyPlaced = false;
-        for (const rm of targetRooms) {
-            if (roomCapRem[rm.roomNo] <= 0) continue;
-            const c = colsList.find(col => rem[col.key] > 0);
-            if (!c) break;
-            matrixState[rm.roomNo][c.key] += 1;
-            rem[c.key] -= 1;
-            roomCapRem[rm.roomNo] -= 1;
-            remAfter -= 1;
-            anyPlaced = true;
-        }
-        if (!anyPlaced) break;
-    }
-}
-
-function fillRoomGradeBalanced(rm, colsList, rem, roomCapRem) {
-    if (roomCapRem[rm.roomNo] <= 0) return;
-    const activeCols = colsList.filter(c => rem[c.key] > 0);
-    if (activeCols.length === 0) return;
-
-    const gradeGroups = {};
-    activeCols.forEach(c => {
-        const g = extractGradeKey(c.classLabel);
-        if (!gradeGroups[g]) gradeGroups[g] = [];
-        gradeGroups[g].push(c);
-    });
-    const grades = Object.keys(gradeGroups);
-
-    const perGradeTarget = Math.ceil(roomCapRem[rm.roomNo] / grades.length);
-    grades.forEach(g => {
-        let gradeQuota = Math.min(perGradeTarget, roomCapRem[rm.roomNo]);
-        if (gradeQuota <= 0) return;
-
-        const subjGroups = {};
-        gradeGroups[g].forEach(c => {
-            const sub = c.subjectCode || 'SUB';
-            if (!subjGroups[sub]) subjGroups[sub] = [];
-            subjGroups[sub].push(c);
-        });
-        const subKeys = Object.keys(subjGroups);
-        const perSubjTarget = Math.max(1, Math.ceil(gradeQuota / subKeys.length));
-
-        subKeys.forEach(sub => {
-            let subjQuota = Math.min(perSubjTarget, gradeQuota, roomCapRem[rm.roomNo]);
-            subjGroups[sub].forEach(c => {
-                if (subjQuota <= 0 || gradeQuota <= 0 || roomCapRem[rm.roomNo] <= 0) return;
-                const take = Math.min(rem[c.key], subjQuota, gradeQuota, roomCapRem[rm.roomNo]);
-                matrixState[rm.roomNo][c.key] += take;
-                rem[c.key] -= take;
-                roomCapRem[rm.roomNo] -= take;
-                gradeQuota -= take;
-                subjQuota -= take;
-            });
-        });
-
-        if (gradeQuota > 0 && roomCapRem[rm.roomNo] > 0) {
-            gradeGroups[g].forEach(c => {
-                if (gradeQuota <= 0 || roomCapRem[rm.roomNo] <= 0 || rem[c.key] <= 0) return;
-                const take = Math.min(rem[c.key], gradeQuota, roomCapRem[rm.roomNo]);
-                matrixState[rm.roomNo][c.key] += take;
-                rem[c.key] -= take;
-                roomCapRem[rm.roomNo] -= take;
-                gradeQuota -= take;
-            });
-        }
-    });
-
-    colsList.forEach(c => {
-        if (roomCapRem[rm.roomNo] <= 0 || rem[c.key] <= 0) return;
-        const take = Math.min(rem[c.key], roomCapRem[rm.roomNo]);
-        matrixState[rm.roomNo][c.key] += take;
-        rem[c.key] -= take;
-        roomCapRem[rm.roomNo] -= take;
-    });
-}
-
+// Strict Max-Classes (Grades) per Room Auto-Fill directly on matrixState
 function autoFillMatrix() {
     const activeRooms = getActiveRooms();
-    if (activeRooms.length === 0) return;
-    const rule = document.querySelector('input[name="genderRule"]:checked').value;
+    if (activeRooms.length === 0 || matrixColumns.length === 0) return;
 
+    const ruleEl = document.querySelector('input[name="genderRule"]:checked');
+    const rule = ruleEl ? ruleEl.value : 'strict';
+    const maxClasses = parseInt(document.getElementById('maxClassesPerRoom')?.value || '3', 10);
+
+    // Reset matrixState
     activeRooms.forEach(rm => {
         matrixState[rm.roomNo] = {};
-        matrixColumns.forEach(col => matrixState[rm.roomNo][col.key] = 0);
+        matrixColumns.forEach(col => {
+            matrixState[rm.roomNo][col.key] = 0;
+        });
     });
 
     const rem = {};
-    matrixColumns.forEach(col => rem[col.key] = col.maxCount);
-    const roomCapRem = {};
-    activeRooms.forEach(rm => roomCapRem[rm.roomNo] = rm.capacity);
+    matrixColumns.forEach(col => {
+        rem[col.key] = parseInt(col.maxCount) || 0;
+    });
 
-    const girlsCols = matrixColumns.filter(c => c.gender === 'Girls');
-    const boysCols = matrixColumns.filter(c => c.gender === 'Boys');
+    const roomState = activeRooms.map(rm => ({
+        rm,
+        remCap: parseInt(rm.capacity) || 0,
+        grades: new Set(),
+        gender: null
+    }));
 
-    if (rule === 'strict') {
-        const totG = girlsCols.reduce((s, c) => s + rem[c.key], 0);
-        const totB = boysCols.reduce((s, c) => s + rem[c.key], 0);
-        const totAll = totG + totB;
+    // Ordered list of columns (respecting any custom left/right column order)
+    let orderedCols = [...matrixColumns];
+    if (rule === 'continuous') {
+        orderedCols.sort((a, b) => (parseInt(a.startRoll) || 0) - (parseInt(b.startRoll) || 0));
+    } else if (rule === 'strict') {
+        orderedCols = [
+            ...matrixColumns.filter(c => c.gender === 'Girls'),
+            ...matrixColumns.filter(c => c.gender === 'Boys'),
+            ...matrixColumns.filter(c => c.gender === 'All')
+        ];
+    }
 
-        if (totAll > 0 && activeRooms.length > 1) {
-            let gRoomCount = totG > 0 ? Math.max(1, Math.round((totG / totAll) * activeRooms.length)) : 0;
-            if (totB > 0 && gRoomCount >= activeRooms.length) gRoomCount = activeRooms.length - 1;
-            if (totG === 0) gRoomCount = 0;
-
-            while (gRoomCount < activeRooms.length - (totB > 0 ? 1 : 0)) {
-                const gCap = activeRooms.slice(0, gRoomCount).reduce((s, r) => s + r.capacity, 0);
-                if (gCap >= totG) break;
-                gRoomCount++;
-            }
-
-            const girlsRooms = activeRooms.slice(0, gRoomCount);
-            const boysRooms = activeRooms.slice(gRoomCount);
-            distributeColsEquallyAcrossRooms(girlsRooms, girlsCols, rem, roomCapRem);
-            distributeColsEquallyAcrossRooms(boysRooms, boysCols, rem, roomCapRem);
-        } else {
-            distributeColsEquallyAcrossRooms(activeRooms, girlsCols, rem, roomCapRem);
-            distributeColsEquallyAcrossRooms(activeRooms, boysCols, rem, roomCapRem);
+    function canPlaceInRoom(rs, col) {
+        if (rs.remCap <= 0 || rem[col.key] <= 0) return false;
+        if (rule === 'strict' && rs.gender && col.gender !== 'All' && rs.gender !== col.gender) {
+            return false;
         }
-    } else if (rule === 'hybrid') {
-        const totG = girlsCols.reduce((s, c) => s + rem[c.key], 0);
-        const totB = boysCols.reduce((s, c) => s + rem[c.key], 0);
-        const totAll = totG + totB;
-        let gRoomCount = (totAll > 0 && totG > 0) ? Math.max(1, Math.round((totG / totAll) * activeRooms.length)) : 0;
-        if (totB > 0 && gRoomCount >= activeRooms.length) gRoomCount = Math.max(1, activeRooms.length - 1);
+        const gradeKey = extractGradeKey(col.classLabel);
+        if (!rs.grades.has(gradeKey) && rs.grades.size >= maxClasses) {
+            return false;
+        }
+        return true;
+    }
 
-        const girlsRooms = activeRooms.slice(0, gRoomCount);
-        const boysRooms = activeRooms.slice(gRoomCount);
-        distributeColsEquallyAcrossRooms(girlsRooms, girlsCols, rem, roomCapRem);
-        distributeColsEquallyAcrossRooms(boysRooms, boysCols, rem, roomCapRem);
-        distributeColsEquallyAcrossRooms(activeRooms, girlsCols, rem, roomCapRem);
-        distributeColsEquallyAcrossRooms(activeRooms, boysCols, rem, roomCapRem);
-    } else {
-        const sortedByRoll = [...matrixColumns].sort((a, b) => a.startRoll - b.startRoll);
-        distributeColsEquallyAcrossRooms(activeRooms, sortedByRoll, rem, roomCapRem);
+    function placeStudents(rs, col, qty) {
+        const take = Math.min(qty, rs.remCap, rem[col.key]);
+        if (take <= 0) return 0;
+        matrixState[rs.rm.roomNo][col.key] = (parseInt(matrixState[rs.rm.roomNo][col.key]) || 0) + take;
+        rem[col.key] -= take;
+        rs.remCap -= take;
+        rs.grades.add(extractGradeKey(col.classLabel));
+        if (!rs.gender && col.gender !== 'All') rs.gender = col.gender;
+        return take;
+    }
+
+    // Pass 1: Balanced per-grade quota so e.g. 3 classes share a 36-seat room evenly (~12 each)
+    for (const col of orderedCols) {
+        if (rem[col.key] <= 0) continue;
+        const gradeKey = extractGradeKey(col.classLabel);
+
+        for (const rs of roomState) {
+            if (rem[col.key] <= 0) break;
+            if (!canPlaceInRoom(rs, col)) continue;
+
+            const shareQuota = maxClasses < 99 ? Math.max(1, Math.floor(rs.rm.capacity / maxClasses)) : rs.rm.capacity;
+            const alreadyInGrade = matrixColumns
+                .filter(other => extractGradeKey(other.classLabel) === gradeKey && (rule !== 'strict' || other.gender === col.gender))
+                .reduce((sum, other) => sum + (parseInt(matrixState[rs.rm.roomNo][other.key]) || 0), 0);
+
+            const allowQty = Math.max(1, shareQuota - alreadyInGrade);
+            placeStudents(rs, col, allowQty);
+        }
+    }
+
+    // Pass 2: Fill remaining room capacity with already-present grades (or new grades if < maxClasses)
+    for (const col of orderedCols) {
+        if (rem[col.key] <= 0) continue;
+        for (const rs of roomState) {
+            if (rem[col.key] <= 0) break;
+            if (!canPlaceInRoom(rs, col)) continue;
+            placeStudents(rs, col, rs.remCap);
+        }
     }
 
     renderMatrixTable();
@@ -1433,397 +1403,3 @@ function downloadCSV() {
     link.download = "Exam_Room_Allocation.csv";
     link.click();
 }
-// =========================================================================
-// FIXED: COLUMN REORDERING (12, 10, 8, 6), LARGE FONTS & STRICT MAX GRADES/ROOM
-// =========================================================================
-
-function getColOrderStorageKey() {
-    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
-    const sessionKey = document.getElementById('allocExamSelect')?.value || 'default';
-    return `esp_matrix_col_order_${schoolId}_${sessionKey}`;
-}
-
-function getSavedColOrder() {
-    try {
-        return JSON.parse(localStorage.getItem(getColOrderStorageKey()) || '[]');
-    } catch (e) {
-        return [];
-    }
-}
-
-function saveCurrentColOrder() {
-    const thead = document.getElementById('matrixHead');
-    if (!thead) return;
-    const keys = Array.from(thead.querySelectorAll('th[data-col-key]')).map(th => th.dataset.colKey);
-    localStorage.setItem(getColOrderStorageKey(), JSON.stringify(keys));
-}
-
-window.resetCustomRowOrder = function () {
-    localStorage.removeItem(getColOrderStorageKey());
-    if (typeof initAllocationMatrix === 'function') {
-        initAllocationMatrix();
-    }
-};
-
-// Extract Grade Level (e.g., "12" from "12-A1(EM)", "10" from "10-A(EM)", "8" from "8-A(EM)")
-function extractGradeLevel(label) {
-    const clean = String(label || '').trim();
-    const match = clean.match(/^(\d+)/);
-    return match ? match[1] : clean.split(/[-\s(]/)[0].trim();
-}
-
-// Move a class column left (-1) or right (+1) within its gender group
-window.moveMatrixClassCol = function (btn, direction) {
-    const th = btn.closest('th[data-col-key]');
-    if (!th) return;
-    const table = document.getElementById('matrixTable');
-    const colIndex = th.cellIndex;
-    const targetIndex = colIndex + direction;
-
-    // Prevent moving across Room/Cap/Rows or Total columns or across Girls/Boys boundary
-    const targetTh = th.parentElement.cells[targetIndex];
-    if (!targetTh || !targetTh.dataset.colKey) return;
-    if (th.dataset.gender !== targetTh.dataset.gender) return;
-
-    Array.from(table.rows).forEach(row => {
-        // Skip top group header row if it uses colspan
-        if (row.parentElement.tagName === 'THEAD' && row.rowIndex === 0) return;
-        const cells = row.cells;
-        if (!cells[colIndex] || !cells[targetIndex]) return;
-        if (direction === -1) {
-            row.insertBefore(cells[colIndex], cells[targetIndex]);
-        } else {
-            row.insertBefore(cells[targetIndex], cells[colIndex]);
-        }
-    });
-
-    saveCurrentColOrder();
-};
-
-// Enhance Matrix Header & Cells (Large fonts + Left/Right column reorder buttons)
-function enhanceMatrixTableColumns() {
-    const table = document.getElementById('matrixTable');
-    const thead = document.getElementById('matrixHead');
-    const tbody = document.getElementById('matrixBody');
-    if (!table || !thead || !tbody) return;
-
-    const headRows = Array.from(thead.querySelectorAll('tr'));
-    if (headRows.length < 2) return;
-
-    // Class headers are typically in the 2nd row of thead (below Girls / Boys banner)
-    const classHeaderRow = headRows[1];
-    const countHeaderRow = headRows[2] || null;
-    const firstBodyRow = tbody.querySelector('tr');
-    if (!firstBodyRow) return;
-
-    // Map each class header cell to its exact column index in tbody
-    // Note: Room, Cap, Rows usually have rowspan in headRows[0], so classHeaderRow starts at class 0
-    const offset = firstBodyRow.cells.length - classHeaderRow.cells.length - 1; // -1 for Total column
-
-    Array.from(classHeaderRow.cells).forEach((th, idx) => {
-        if (th.dataset.enhanced === '1') return;
-        const rawText = th.textContent.replace(/\s+/g, ' ').trim();
-        if (!rawText || /total|மொத்தம்/i.test(rawText)) return;
-
-        const bodyColIdx = offset + idx;
-        const sampleCell = firstBodyRow.cells[bodyColIdx];
-        const sampleInp = sampleCell ? sampleCell.querySelector('input') : null;
-        const gender = sampleInp?.dataset?.gender || (idx < classHeaderRow.cells.length / 2 ? 'G' : 'B');
-        const colKey = `${gender}_${rawText}`;
-
-        th.dataset.colKey = colKey;
-        th.dataset.gender = gender;
-        th.dataset.enhanced = '1';
-        th.classList.add('text-base', 'font-black', 'px-2', 'py-1.5');
-
-        // Add subtle Left / Right reorder buttons inside class header
-        const navWrap = document.createElement('div');
-        navWrap.className = 'flex justify-center gap-1 mt-1 no-print';
-        navWrap.innerHTML = `
-            <button type="button" onclick="moveMatrixClassCol(this, -1)" title="இடதுபுறம் நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1.5 py-0 text-[11px] font-black text-blue-900">⬅️</button>
-            <button type="button" onclick="moveMatrixClassCol(this, 1)" title="வலதுபுறம் நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1.5 py-0 text-[11px] font-black text-blue-900">➡️</button>
-        `;
-        th.appendChild(navWrap);
-    });
-
-    // Make count sub-headers ("மொ: 5 / மீ: 0") larger and bolder
-    if (countHeaderRow) {
-        Array.from(countHeaderRow.cells).forEach(th => {
-            th.classList.add('text-sm', 'font-extrabold');
-        });
-    }
-
-    // Make body inputs and totals larger
-    Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
-        if (tr.cells[0]) tr.cells[0].classList.add('text-base', 'font-black');
-        const lastCell = tr.cells[tr.cells.length - 1];
-        if (lastCell) lastCell.classList.add('text-base', 'font-black');
-        tr.querySelectorAll('input').forEach(inp => {
-            inp.classList.add('text-base', 'font-extrabold');
-        });
-    });
-}
-
-// Hook into initAllocationMatrix
-if (typeof window.initAllocationMatrix === 'function' && !window._origInitAllocationMatrix) {
-    window._origInitAllocationMatrix = window.initAllocationMatrix;
-    window.initAllocationMatrix = function (...args) {
-        const res = window._origInitAllocationMatrix.apply(this, args);
-        enhanceMatrixTableColumns();
-        return res;
-    };
-}
-
-// =========================================================================
-// STRICT MAX-CLASSES-PER-ROOM AUTO-FILL (FIXES 4-CLASS OVERFLOW IN ROOM 2)
-// =========================================================================
-window.autoFillMatrix = function () {
-    const tbody = document.getElementById('matrixBody');
-    const thead = document.getElementById('matrixHead');
-    if (!tbody || !thead) return;
-
-    const maxClasses = parseInt(document.getElementById('maxClassesPerRoom')?.value || '3', 10);
-    const genderRule = document.querySelector('input[name="genderRule"]:checked')?.value || 'strict';
-
-    const roomRows = Array.from(tbody.querySelectorAll('tr'));
-    if (roomRows.length === 0) return;
-
-    const headRows = Array.from(thead.querySelectorAll('tr'));
-    const classHeaderCells = headRows[1] ? Array.from(headRows[1].cells) : [];
-    const countHeaderCells = headRows[2] ? Array.from(headRows[2].cells) : [];
-
-    // 1. Clear all existing room inputs
-    roomRows.forEach(tr => {
-        tr.querySelectorAll('input[type="number"], input[type="text"]').forEach(inp => {
-            if (!inp.readOnly && !inp.disabled) inp.value = 0;
-        });
-    });
-
-    // 2. Build Room States (each row in tbody is a Room)
-    const rooms = roomRows.map((tr, rIdx) => {
-        const capText = (tr.cells[1]?.textContent || '').replace(/\D/g, '');
-        const cap = parseInt(capText || '36', 10);
-        const inputs = Array.from(tr.querySelectorAll('input')).filter(i => !i.readOnly && !i.disabled);
-        return {
-            rIdx,
-            tr,
-            cap,
-            rem: cap,
-            grades: new Set(), // Tracks distinct Grades (e.g., "12", "10", "8") in this room
-            gender: null,      // 'G' or 'B' when genderRule === 'strict'
-            inputs
-        };
-    });
-
-    const numCols = rooms[0]?.inputs?.length || 0;
-    if (numCols === 0) return;
-
-    // 3. Build Class/Section Columns Queue in exact left-to-right table order
-    const columns = [];
-    for (let c = 0; c < numCols; c++) {
-        // Extract class name from header (excluding arrow button text)
-        const thClone = classHeaderCells[c]?.cloneNode(true);
-        if (thClone) {
-            thClone.querySelectorAll('button, .no-print').forEach(el => el.remove());
-        }
-        const classTitle = (thClone?.textContent || '').replace(/\s+/g, ' ').trim();
-        const grade = extractGradeLevel(classTitle);
-
-        // Extract total student count from "மொ: 5" in countHeaderCells
-        const countText = countHeaderCells[c]?.textContent || '';
-        const totMatch = countText.match(/மொ\s*:\s*(\d+)/) || countText.match(/(\d+)/);
-        const totalStudents = totMatch ? parseInt(totMatch[1], 10) : 0;
-
-        // Determine gender ('G' for first half / Girls, 'B' for second half / Boys)
-        const inpGender = rooms[0].inputs[c]?.dataset?.gender;
-        const gender = inpGender || (c < numCols / 2 ? 'G' : 'B');
-
-        columns.push({
-            cIdx: c,
-            classTitle,
-            grade,
-            gender,
-            remaining: totalStudents
-        });
-    }
-
-    // 4. Allocate strictly obeying maxClasses (Grades) per room
-    // Group columns by Grade in order of appearance so sections of the same grade (e.g. 12-A, 12-A1) pair naturally
-    for (const col of columns) {
-        if (col.remaining <= 0) continue;
-
-        for (const rm of rooms) {
-            if (col.remaining <= 0) break;
-            if (rm.rem <= 0) continue;
-
-            // Rule A: Strict Gender separation
-            if (genderRule === 'strict' && rm.gender && rm.gender !== col.gender) {
-                continue;
-            }
-
-            // Rule B: Strict Max Grades per Room (e.g. max 3 grades: 12, 10, 8 — NEVER 4)
-            const gradeAlreadyPresent = rm.grades.has(col.grade);
-            if (!gradeAlreadyPresent && rm.grades.size >= maxClasses) {
-                continue;
-            }
-
-            // Balanced share per grade so 3 different classes (e.g. 12, 10, 8) fit together in one 36-seat room
-            const sharePerGrade = Math.floor(rm.cap / maxClasses);
-            const currentGradeSeats = columns
-                .filter(other => other.grade === col.grade && other.gender === col.gender)
-                .reduce((sum, other) => sum + (parseInt(rm.inputs[other.cIdx]?.value || '0', 10)), 0);
-
-            const allowedForThisGrade = Math.max(1, sharePerGrade - currentGradeSeats);
-            const toAssign = Math.min(col.remaining, rm.rem, allowedForThisGrade);
-
-            if (toAssign > 0) {
-                const cur = parseInt(rm.inputs[col.cIdx].value || '0', 10);
-                rm.inputs[col.cIdx].value = cur + toAssign;
-                col.remaining -= toAssign;
-                rm.rem -= toAssign;
-                rm.grades.add(col.grade);
-                if (!rm.gender) rm.gender = col.gender;
-            }
-        }
-    }
-
-    // 5. Second Pass: Fill any remaining seats in rooms ONLY with grades ALREADY inside that room (or if room still has < maxClasses)
-    for (const col of columns) {
-        if (col.remaining <= 0) continue;
-
-        for (const rm of rooms) {
-            if (col.remaining <= 0) break;
-            if (rm.rem <= 0) continue;
-            if (genderRule === 'strict' && rm.gender && rm.gender !== col.gender) continue;
-
-            // STRICT CHECK: Never exceed maxClasses distinct grades in a room
-            if (!rm.grades.has(col.grade) && rm.grades.size >= maxClasses) {
-                continue;
-            }
-
-            const toAssign = Math.min(col.remaining, rm.rem);
-            if (toAssign > 0) {
-                const cur = parseInt(rm.inputs[col.cIdx].value || '0', 10);
-                rm.inputs[col.cIdx].value = cur + toAssign;
-                col.remaining -= toAssign;
-                rm.rem -= toAssign;
-                rm.grades.add(col.grade);
-                if (!rm.gender) rm.gender = col.gender;
-            }
-        }
-    }
-
-    // Trigger existing table recalculation (Remaining "மீ:" and Room "Total")
-    const anyInput = rooms[0]?.inputs[0];
-    if (anyInput) {
-        anyInput.dispatchEvent(new Event('input', { bubbles: true }));
-        anyInput.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    if (typeof updateMatrixTotals === 'function') updateMatrixTotals();
-    if (typeof recalcMatrix === 'function') recalcMatrix();
-};
-// =========================================================================
-// OVERRIDE autoFillMatrix AT THE VERY END OF js/allocation.js
-// =========================================================================
-window.autoFillMatrix = function () {
-    const tbody = document.getElementById('matrixBody');
-    const thead = document.getElementById('matrixHead');
-    if (!tbody || !thead) {
-        alert('அட்டவணை கிடைக்கவில்லை (#matrixBody / #matrixHead)');
-        return;
-    }
-
-    const maxClasses = parseInt(document.getElementById('maxClassesPerRoom')?.value || '3', 10);
-    const genderRule = document.querySelector('input[name="genderRule"]:checked')?.value || 'strict';
-
-    const roomTrs = Array.from(tbody.querySelectorAll('tr')).filter(tr => tr.querySelector('input'));
-    if (roomTrs.length === 0) {
-        alert('அறை வரிசைகள் எதுவும் இல்லை!');
-        return;
-    }
-
-    const rooms = roomTrs.map(tr => {
-        const capText = (tr.cells[1]?.textContent || tr.dataset.cap || '36').replace(/\D/g, '');
-        const cap = parseInt(capText || '36', 10);
-        const inputs = Array.from(tr.querySelectorAll('input')).filter(i => !i.disabled);
-        inputs.forEach(i => { i.value = 0; });
-        return { tr, cap, rem: cap, grades: new Set(), gender: null, inputs };
-    });
-
-    const numCols = rooms[0].inputs.length;
-    const headRows = Array.from(thead.querySelectorAll('tr'));
-    const classCells = headRows[1] ? Array.from(headRows[1].cells) : [];
-    const countCells = headRows[2] ? Array.from(headRows[2].cells) : [];
-
-    const clsOffset = Math.max(0, classCells.length - numCols);
-    const cntOffset = Math.max(0, countCells.length - numCols);
-
-    const cols = [];
-    for (let i = 0; i < numCols; i++) {
-        const rawLabel = (classCells[clsOffset + i]?.textContent || '')
-            .replace(/⬅️|➡️/g, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-        const gradeMatch = rawLabel.match(/^(\d+)/);
-        const grade = gradeMatch ? gradeMatch[1] : rawLabel;
-
-        const cntRaw = countCells[cntOffset + i]?.textContent || '';
-        const totMatch = cntRaw.match(/மொ\s*:\s*(\d+)/) || cntRaw.match(/(\d+)/);
-        const total = totMatch ? parseInt(totMatch[1], 10) : 0;
-
-        const gender = rooms[0].inputs[i]?.dataset?.gender ||
-            (/boy|மாணவர்|\(b\)/i.test(rawLabel) ? 'B' : 'G');
-
-        cols.push({ idx: i, label: rawLabel, grade, gender, rem: total });
-    }
-
-    for (const col of cols) {
-        if (col.rem <= 0) continue;
-        for (const rm of rooms) {
-            if (col.rem <= 0) break;
-            if (rm.rem <= 0) continue;
-            if (genderRule === 'strict' && rm.gender && rm.gender !== col.gender) continue;
-            if (!rm.grades.has(col.grade) && rm.grades.size >= maxClasses) continue;
-
-            const shareLimit = maxClasses < 99 ? Math.max(1, Math.floor(rm.cap / maxClasses)) : rm.cap;
-            const alreadyGradeInRoom = cols
-                .filter(c => c.grade === col.grade && c.gender === col.gender)
-                .reduce((sum, c) => sum + (parseInt(rm.inputs[c.idx]?.value || '0', 10) || 0), 0);
-
-            const canTake = Math.min(col.rem, rm.rem, Math.max(1, shareLimit - alreadyGradeInRoom));
-            if (canTake > 0) {
-                const inp = rm.inputs[col.idx];
-                inp.value = (parseInt(inp.value || '0', 10) + canTake);
-                col.rem -= canTake;
-                rm.rem -= canTake;
-                rm.grades.add(col.grade);
-                if (!rm.gender) rm.gender = col.gender;
-            }
-        }
-    }
-
-    // Second pass for leftover students in allowed rooms
-    for (const col of cols) {
-        if (col.rem <= 0) continue;
-        for (const rm of rooms) {
-            if (col.rem <= 0) break;
-            if (rm.rem <= 0) continue;
-            if (genderRule === 'strict' && rm.gender && rm.gender !== col.gender) continue;
-            if (!rm.grades.has(col.grade) && rm.grades.size >= maxClasses) continue;
-
-            const canTake = Math.min(col.rem, rm.rem);
-            if (canTake > 0) {
-                const inp = rm.inputs[col.idx];
-                inp.value = (parseInt(inp.value || '0', 10) + canTake);
-                col.rem -= canTake;
-                rm.rem -= canTake;
-                rm.grades.add(col.grade);
-                if (!rm.gender) rm.gender = col.gender;
-            }
-        }
-    }
-
-    rooms.forEach(rm => {
-        rm.inputs.forEach(inp => inp.dispatchEvent(new Event('input', { bubbles: true })));
-    });
-};
