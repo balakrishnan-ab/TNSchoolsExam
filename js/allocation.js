@@ -993,7 +993,6 @@ function deleteSavedSeatingPlan(planId) {
 
 // ---------------------------------------------------------
 // GENERATE NOTICE BOARD, EXAM COMMITTEE & VISUAL SEATING MAPS
-// (BALANCED COLUMN WIDTHS + LEGIBLE STUDENT FONTS + SINGLE-PAGE FIT)
 // ---------------------------------------------------------
 function generateFinalOutputs() {
     togglePrintTwoRoomsPerPage();
@@ -1222,14 +1221,14 @@ function generateFinalOutputs() {
             ${examBannerHtml}
             <table class="official-tbl">
                 <colgroup>
-                    <col style="width: 6%;">
-                    <col style="width: 15.5%;">
-                    <col style="width: 7.5%;">
-                    <col style="width: 8%;">
-                    <col style="width: 10.5%;">
-                    <col style="width: 10.5%;">
-                    <col style="width: 7%;">
-                    <col style="width: 8.5%;">
+                    <col style="width: 46px;">
+                    <col style="width: 125px;">
+                    <col style="width: 56px;">
+                    <col style="width: 62px;">
+                    <col style="width: 78px;">
+                    <col style="width: 78px;">
+                    <col style="width: 52px;">
+                    <col style="width: 64px;">
                 </colgroup>
                 <thead>
                     <tr>
@@ -1259,15 +1258,15 @@ function generateFinalOutputs() {
             ${examBannerHtml}
             <table class="official-tbl">
                 <colgroup>
-                    <col style="width: 5.5%;">
-                    <col style="width: 13.5%;">
-                    <col style="width: 6.5%;">
-                    <col style="width: 7%;">
-                    <col style="width: 9.5%;">
-                    <col style="width: 9.5%;">
-                    <col style="width: 6%;">
-                    <col style="width: 7.5%;">
-                    <col style="width: 27%;">
+                    <col style="width: 44px;">
+                    <col style="width: 112px;">
+                    <col style="width: 52px;">
+                    <col style="width: 58px;">
+                    <col style="width: 72px;">
+                    <col style="width: 72px;">
+                    <col style="width: 48px;">
+                    <col style="width: 58px;">
+                    <col style="width: 195px;">
                 </colgroup>
                 <thead>
                     <tr>
@@ -1297,6 +1296,7 @@ function generateFinalOutputs() {
             ${dutyHtml}
         </div>
     `;
+
     window.roomVisualData = {};
     window.selectedSeatSwap = null;
 
@@ -1675,70 +1675,159 @@ function downloadCSV() {
     link.download = "Exam_Room_Allocation.csv";
     link.click();
 }
+
 // =========================================================================
-// MANUAL COLUMN WIDTH ADJUSTER FOR PRINT NOTICE BOARD (#printableNoticeBoard)
+// EXCEL-LIKE DRAG & PIXEL COLUMN RESIZER (NO %) FOR PAGE 1 & PAGE 2
 // =========================================================================
-const DEFAULT_PRINT_COL_WIDTHS = {
-    room: 6,
-    cls: 15.5,
-    sub: 7.5,
-    gender: 8,
-    start: 10.5,
-    end: 10.5,
-    cnt: 7,
-    roomTot: 8.5,
-    qp: 26.5
+const DEFAULT_EXCEL_PRINT_CFG = {
+    roomFontSize: 32,
+    p1: { room: 46, cls: 125, sub: 56, gender: 62, start: 78, end: 78, cnt: 52, roomTot: 64 },
+    p2: { room: 44, cls: 112, sub: 52, gender: 58, start: 72, end: 72, cnt: 48, roomTot: 58, qp: 195 }
 };
 
-function getPrintColWidthStorageKey() {
+const P1_COL_KEYS = ['room', 'cls', 'sub', 'gender', 'start', 'end', 'cnt', 'roomTot'];
+const P2_COL_KEYS = ['room', 'cls', 'sub', 'gender', 'start', 'end', 'cnt', 'roomTot', 'qp'];
+
+function getExcelPrintStorageKey() {
     const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
-    return `esp_print_col_widths_${schoolId}`;
+    return `esp_excel_print_px_${schoolId}`;
 }
 
-function getManualPrintColWidths() {
+function getExcelPrintConfig() {
     try {
-        const saved = JSON.parse(localStorage.getItem(getPrintColWidthStorageKey()) || 'null');
-        return { ...DEFAULT_PRINT_COL_WIDTHS, ...(saved || {}) };
+        const raw = JSON.parse(localStorage.getItem(getExcelPrintStorageKey()) || 'null') || {};
+        return {
+            roomFontSize: Number(raw.roomFontSize) || DEFAULT_EXCEL_PRINT_CFG.roomFontSize,
+            p1: { ...DEFAULT_EXCEL_PRINT_CFG.p1, ...(raw.p1 || {}) },
+            p2: { ...DEFAULT_EXCEL_PRINT_CFG.p2, ...(raw.p2 || {}) }
+        };
     } catch (e) {
-        return { ...DEFAULT_PRINT_COL_WIDTHS };
+        return {
+            roomFontSize: DEFAULT_EXCEL_PRINT_CFG.roomFontSize,
+            p1: { ...DEFAULT_EXCEL_PRINT_CFG.p1 },
+            p2: { ...DEFAULT_EXCEL_PRINT_CFG.p2 }
+        };
     }
 }
 
-function applyManualPrintColWidthsToDOM() {
-    const w = getManualPrintColWidths();
+function saveExcelPrintConfig(cfg) {
+    localStorage.setItem(getExcelPrintStorageKey(), JSON.stringify(cfg));
+}
+
+function applyExcelPrintConfigToDOM() {
+    const cfg = getExcelPrintConfig();
     const noticeBoard = document.getElementById('printableNoticeBoard');
     if (!noticeBoard) return;
 
-    const tables = noticeBoard.querySelectorAll('.print-sheet-page table.official-tbl');
-    tables.forEach((tbl, tIdx) => {
+    const sheets = noticeBoard.querySelectorAll('.print-sheet-page');
+    sheets.forEach((sheet, sIdx) => {
+        const tbl = sheet.querySelector('table.official-tbl');
+        if (!tbl) return;
+
+        sheet.querySelectorAll('.print-room-no').forEach(td => {
+            td.style.fontSize = `${cfg.roomFontSize}px`;
+            td.style.lineHeight = '1';
+            td.style.fontWeight = '900';
+        });
+
+        const keys = sIdx === 0 ? P1_COL_KEYS : P2_COL_KEYS;
+        const pageWidths = sIdx === 0 ? cfg.p1 : cfg.p2;
         const cols = tbl.querySelectorAll('colgroup col');
-        if (cols.length === 8) {
-            // Page 1 (8 columns)
-            cols[0].style.width = `${w.room}%`;
-            cols[1].style.width = `${w.cls}%`;
-            cols[2].style.width = `${w.sub}%`;
-            cols[3].style.width = `${w.gender}%`;
-            cols[4].style.width = `${w.start}%`;
-            cols[5].style.width = `${w.end}%`;
-            cols[6].style.width = `${w.cnt}%`;
-            cols[7].style.width = `${w.roomTot}%`;
-        } else if (cols.length === 9) {
-            // Page 2 (9 columns including QP Count)
-            cols[0].style.width = `${w.room}%`;
-            cols[1].style.width = `${w.cls}%`;
-            cols[2].style.width = `${w.sub}%`;
-            cols[3].style.width = `${w.gender}%`;
-            cols[4].style.width = `${w.start}%`;
-            cols[5].style.width = `${w.end}%`;
-            cols[6].style.width = `${w.cnt}%`;
-            cols[7].style.width = `${w.roomTot}%`;
-            cols[8].style.width = `${w.qp}%`;
-        }
+
+        let totalPx = 0;
+        keys.forEach((k, idx) => {
+            const px = Math.max(28, Number(pageWidths[k]) || 60);
+            totalPx += px;
+            if (cols[idx]) {
+                cols[idx].style.width = `${px}px`;
+            }
+        });
+
+        tbl.style.width = `${totalPx}px`;
+        tbl.style.maxWidth = '100%';
+        tbl.style.tableLayout = 'fixed';
+
+        attachExcelDragHandlesToTable(tbl, sIdx);
+    });
+}
+
+function attachExcelDragHandlesToTable(tbl, pageIdx) {
+    const thRow = tbl.querySelector('thead tr');
+    if (!thRow) return;
+
+    const keys = pageIdx === 0 ? P1_COL_KEYS : P2_COL_KEYS;
+    const ths = Array.from(thRow.cells);
+
+    ths.forEach((th, colIdx) => {
+        const key = keys[colIdx];
+        if (!key) return;
+
+        th.style.position = 'relative';
+        if (th.querySelector('.excel-col-resizer')) return;
+
+        const handle = document.createElement('span');
+        handle.className = 'excel-col-resizer no-print';
+        handle.title = 'எக்செல் போல இழுத்து அகலத்தை மாற்றவும்';
+        handle.style.cssText = `
+            position: absolute;
+            top: 0;
+            right: -3px;
+            width: 7px;
+            height: 100%;
+            cursor: col-resize;
+            user-select: none;
+            z-index: 20;
+            background: transparent;
+        `;
+
+        handle.addEventListener('mouseenter', () => {
+            handle.style.background = 'rgba(37, 99, 235, 0.45)';
+        });
+        handle.addEventListener('mouseleave', () => {
+            handle.style.background = 'transparent';
+        });
+
+        handle.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const cfg = getExcelPrintConfig();
+            const targetObj = pageIdx === 0 ? cfg.p1 : cfg.p2;
+            const startX = e.clientX;
+            const startWidth = Number(targetObj[key]) || th.getBoundingClientRect().width || 60;
+            const colEl = tbl.querySelectorAll('colgroup col')[colIdx];
+
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+
+            function onMouseMove(ev) {
+                const delta = ev.clientX - startX;
+                const nextWidth = Math.max(28, Math.round(startWidth + delta));
+                targetObj[key] = nextWidth;
+                if (colEl) colEl.style.width = `${nextWidth}px`;
+
+                const sumPx = keys.reduce((acc, k) => acc + Math.max(28, Number(targetObj[k]) || 60), 0);
+                tbl.style.width = `${sumPx}px`;
+            }
+
+            function onMouseUp() {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                saveExcelPrintConfig(cfg);
+            }
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        });
+
+        th.appendChild(handle);
     });
 }
 
 function openManualColWidthModal() {
-    const w = getManualPrintColWidths();
+    const cfg = getExcelPrintConfig();
     let modal = document.getElementById('manualColWidthModal');
     if (!modal) {
         modal = document.createElement('div');
@@ -1747,35 +1836,69 @@ function openManualColWidthModal() {
         document.body.appendChild(modal);
     }
 
-    const fields = [
-        { id: 'mcw_room', label: 'Room', val: w.room },
-        { id: 'mcw_cls', label: 'Class', val: w.cls },
-        { id: 'mcw_sub', label: 'Sub', val: w.sub },
-        { id: 'mcw_gender', label: 'Gender', val: w.gender },
-        { id: 'mcw_start', label: 'Start', val: w.start },
-        { id: 'mcw_end', label: 'End', val: w.end },
-        { id: 'mcw_cnt', label: 'Cnt', val: w.cnt },
-        { id: 'mcw_roomTot', label: 'Room Tot', val: w.roomTot },
-        { id: 'mcw_qp', label: 'QP Count (பக்கம் 2)', val: w.qp }
+    const p1Fields = [
+        { id: 'px_p1_room', label: 'Room', val: cfg.p1.room },
+        { id: 'px_p1_cls', label: 'Class', val: cfg.p1.cls },
+        { id: 'px_p1_sub', label: 'Sub', val: cfg.p1.sub },
+        { id: 'px_p1_gender', label: 'Gender', val: cfg.p1.gender },
+        { id: 'px_p1_start', label: 'Start', val: cfg.p1.start },
+        { id: 'px_p1_end', label: 'End', val: cfg.p1.end },
+        { id: 'px_p1_cnt', label: 'Cnt', val: cfg.p1.cnt },
+        { id: 'px_p1_roomTot', label: 'Room Tot', val: cfg.p1.roomTot }
+    ];
+
+    const p2Fields = [
+        { id: 'px_p2_room', label: 'Room', val: cfg.p2.room },
+        { id: 'px_p2_cls', label: 'Class', val: cfg.p2.cls },
+        { id: 'px_p2_sub', label: 'Sub', val: cfg.p2.sub },
+        { id: 'px_p2_gender', label: 'Gender', val: cfg.p2.gender },
+        { id: 'px_p2_start', label: 'Start', val: cfg.p2.start },
+        { id: 'px_p2_end', label: 'End', val: cfg.p2.end },
+        { id: 'px_p2_cnt', label: 'Cnt', val: cfg.p2.cnt },
+        { id: 'px_p2_roomTot', label: 'Room Tot', val: cfg.p2.roomTot },
+        { id: 'px_p2_qp', label: 'QP Count', val: cfg.p2.qp }
     ];
 
     modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-5 space-y-4 border-2 border-blue-900 text-slate-800">
+        <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-5 space-y-4 border-2 border-blue-900 text-slate-800 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
-                <h3 class="text-base font-extrabold text-blue-950">📏 நெடுவரிசை அகலம் மாற்றுதல் (Manual Width %)</h3>
+                <h3 class="text-base font-extrabold text-blue-950">📏 எக்செல் நெடுவரிசை அகலம் & அறை எண் அளவு</h3>
                 <button onclick="closeManualColWidthModal()" class="text-slate-500 hover:text-red-600 font-bold">✖</button>
             </div>
-            <p class="text-xs text-slate-600">
-                ஒவ்வொரு நெடுவரிசைக்கும் அகலத்தை (%) உள்ளிட்டு <b>"அப்ளை செய்"</b> அழுத்தவும்:
-            </p>
-            <div class="grid grid-cols-3 gap-2.5 text-xs">
-                ${fields.map(f => `
-                    <div class="bg-slate-50 p-2 rounded border">
-                        <label for="${f.id}" class="block font-bold text-slate-700 mb-1">${f.label}</label>
-                        <input type="number" step="0.5" min="3" max="60" id="${f.id}" value="${f.val}" class="w-full border rounded px-2 py-1 font-extrabold text-slate-950 bg-white">
-                    </div>
-                `).join('')}
+
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-2.5 text-xs text-blue-950 font-semibold">
+                💡 அட்டவணையின் தலைப்புகளில் உள்ள நெடுவரிசை ஓரங்களை நேரடியாகப் பிடித்து இழுத்தும் (Drag) மாற்றலாம் அல்லது கீழே எண்ணாக (px) உள்ளிடலாம்.
             </div>
+
+            <div class="bg-amber-50 border border-amber-300 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <label for="px_room_font" class="font-extrabold text-slate-900">🔢 அறை எண் எழுத்து அளவு (Room No - px):</label>
+                <input type="number" min="18" max="64" step="1" id="px_room_font" value="${cfg.roomFontSize}" class="w-24 border-2 border-amber-500 rounded px-2 py-1 font-black text-center text-sm bg-white">
+            </div>
+
+            <div class="space-y-2">
+                <div class="text-xs font-extrabold text-blue-900">📄 முதல் பக்கம் (Page 1 - px):</div>
+                <div class="grid grid-cols-4 gap-2 text-xs">
+                    ${p1Fields.map(f => `
+                        <div class="bg-slate-50 p-1.5 rounded border">
+                            <label for="${f.id}" class="block font-bold text-slate-700 mb-0.5">${f.label}</label>
+                            <input type="number" step="1" min="28" max="400" id="${f.id}" value="${f.val}" class="w-full border rounded px-1.5 py-1 font-extrabold bg-white">
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="text-xs font-extrabold text-indigo-900">📄 இரண்டாம் பக்கம் (Page 2 - px):</div>
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 text-xs">
+                    ${p2Fields.map(f => `
+                        <div class="bg-slate-50 p-1.5 rounded border">
+                            <label for="${f.id}" class="block font-bold text-slate-700 mb-0.5">${f.label}</label>
+                            <input type="number" step="1" min="28" max="500" id="${f.id}" value="${f.val}" class="w-full border rounded px-1.5 py-1 font-extrabold bg-white">
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+
             <div class="flex justify-between items-center pt-2 border-t gap-2">
                 <button type="button" onclick="resetManualColWidths()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-lg text-xs">🔃 இயல்பு நிலை</button>
                 <div class="flex gap-2">
@@ -1794,34 +1917,48 @@ function closeManualColWidthModal() {
 }
 
 function saveManualColWidths() {
-    const readVal = (id, fallback) => {
-        const v = parseFloat(document.getElementById(id)?.value);
-        return (!isNaN(v) && v > 0) ? v : fallback;
+    const readPx = (id, fallback) => {
+        const v = parseInt(document.getElementById(id)?.value, 10);
+        return (!isNaN(v) && v >= 20) ? v : fallback;
     };
+
     const updated = {
-        room: readVal('mcw_room', DEFAULT_PRINT_COL_WIDTHS.room),
-        cls: readVal('mcw_cls', DEFAULT_PRINT_COL_WIDTHS.cls),
-        sub: readVal('mcw_sub', DEFAULT_PRINT_COL_WIDTHS.sub),
-        gender: readVal('mcw_gender', DEFAULT_PRINT_COL_WIDTHS.gender),
-        start: readVal('mcw_start', DEFAULT_PRINT_COL_WIDTHS.start),
-        end: readVal('mcw_end', DEFAULT_PRINT_COL_WIDTHS.end),
-        cnt: readVal('mcw_cnt', DEFAULT_PRINT_COL_WIDTHS.cnt),
-        roomTot: readVal('mcw_roomTot', DEFAULT_PRINT_COL_WIDTHS.roomTot),
-        qp: readVal('mcw_qp', DEFAULT_PRINT_COL_WIDTHS.qp)
+        roomFontSize: readPx('px_room_font', DEFAULT_EXCEL_PRINT_CFG.roomFontSize),
+        p1: {
+            room: readPx('px_p1_room', DEFAULT_EXCEL_PRINT_CFG.p1.room),
+            cls: readPx('px_p1_cls', DEFAULT_EXCEL_PRINT_CFG.p1.cls),
+            sub: readPx('px_p1_sub', DEFAULT_EXCEL_PRINT_CFG.p1.sub),
+            gender: readPx('px_p1_gender', DEFAULT_EXCEL_PRINT_CFG.p1.gender),
+            start: readPx('px_p1_start', DEFAULT_EXCEL_PRINT_CFG.p1.start),
+            end: readPx('px_p1_end', DEFAULT_EXCEL_PRINT_CFG.p1.end),
+            cnt: readPx('px_p1_cnt', DEFAULT_EXCEL_PRINT_CFG.p1.cnt),
+            roomTot: readPx('px_p1_roomTot', DEFAULT_EXCEL_PRINT_CFG.p1.roomTot)
+        },
+        p2: {
+            room: readPx('px_p2_room', DEFAULT_EXCEL_PRINT_CFG.p2.room),
+            cls: readPx('px_p2_cls', DEFAULT_EXCEL_PRINT_CFG.p2.cls),
+            sub: readPx('px_p2_sub', DEFAULT_EXCEL_PRINT_CFG.p2.sub),
+            gender: readPx('px_p2_gender', DEFAULT_EXCEL_PRINT_CFG.p2.gender),
+            start: readPx('px_p2_start', DEFAULT_EXCEL_PRINT_CFG.p2.start),
+            end: readPx('px_p2_end', DEFAULT_EXCEL_PRINT_CFG.p2.end),
+            cnt: readPx('px_p2_cnt', DEFAULT_EXCEL_PRINT_CFG.p2.cnt),
+            roomTot: readPx('px_p2_roomTot', DEFAULT_EXCEL_PRINT_CFG.p2.roomTot),
+            qp: readPx('px_p2_qp', DEFAULT_EXCEL_PRINT_CFG.p2.qp)
+        }
     };
-    localStorage.setItem(getPrintColWidthStorageKey(), JSON.stringify(updated));
-    applyManualPrintColWidthsToDOM();
+
+    saveExcelPrintConfig(updated);
+    applyExcelPrintConfigToDOM();
     closeManualColWidthModal();
 }
 
 function resetManualColWidths() {
-    localStorage.removeItem(getPrintColWidthStorageKey());
-    applyManualPrintColWidthsToDOM();
+    localStorage.removeItem(getExcelPrintStorageKey());
+    applyExcelPrintConfigToDOM();
     closeManualColWidthModal();
 }
 
-// Inject Manual Width button & automatically apply widths whenever outputs generate
-(function attachManualWidthHook() {
+(function attachExcelPrintHook() {
     function injectButton() {
         const outArea = document.getElementById('generatedOutputArea');
         if (!outArea || document.getElementById('btnManualColWidth')) return;
@@ -1837,18 +1974,18 @@ function resetManualColWidths() {
         btnRow.appendChild(btn);
     }
 
-    if (typeof window.generateFinalOutputs === 'function' && !window._origGenerateFinalOutputsManualWidth) {
-        window._origGenerateFinalOutputsManualWidth = window.generateFinalOutputs;
+    if (typeof window.generateFinalOutputs === 'function' && !window._origGenerateFinalOutputsExcel) {
+        window._origGenerateFinalOutputsExcel = window.generateFinalOutputs;
         window.generateFinalOutputs = function (...args) {
-            const res = window._origGenerateFinalOutputsManualWidth.apply(this, args);
+            const res = window._origGenerateFinalOutputsExcel.apply(this, args);
             injectButton();
-            applyManualPrintColWidthsToDOM();
+            applyExcelPrintConfigToDOM();
             return res;
         };
     }
 
     setTimeout(() => {
         injectButton();
-        applyManualPrintColWidthsToDOM();
+        applyExcelPrintConfigToDOM();
     }, 300);
 })();
