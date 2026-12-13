@@ -1222,31 +1222,31 @@ function generateFinalOutputs() {
             ${examBannerHtml}
             <table class="official-tbl">
                 <colgroup>
+                    <col style="width: 6%;">
+                    <col style="width: 15.5%;">
+                    <col style="width: 7.5%;">
+                    <col style="width: 8%;">
+                    <col style="width: 10.5%;">
+                    <col style="width: 10.5%;">
                     <col style="width: 7%;">
-                    <col style="width: 21%;">
-                    <col style="width: 11%;">
-                    <col style="width: 11%;">
-                    <col style="width: 14%;">
-                    <col style="width: 14%;">
-                    <col style="width: 10%;">
-                    <col style="width: 12%;">
+                    <col style="width: 8.5%;">
                 </colgroup>
                 <thead>
                     <tr>
                         <th>Room</th>
                         <th>Class</th>
-                        <th>Subject</th>
+                        <th>Sub</th>
                         <th>Gender</th>
                         <th>Start</th>
                         <th>End</th>
-                        <th>Count</th>
-                        <th>Room<br>Total</th>
+                        <th>Cnt</th>
+                        <th>Room<br>Tot</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${studentRowsHtml}
                     <tr class="bg-slate-100 font-black">
-                        <td colspan="6" style="text-align:right;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
+                        <td colspan="6" style="text-align:right; font-size:14px; font-weight:900;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை:</td>
                         <td class="print-data-cell">${grandTotal}</td>
                         <td class="print-room-total">${grandTotal}</td>
                     </tr>
@@ -1259,36 +1259,36 @@ function generateFinalOutputs() {
             ${examBannerHtml}
             <table class="official-tbl">
                 <colgroup>
+                    <col style="width: 5.5%;">
+                    <col style="width: 13.5%;">
                     <col style="width: 6.5%;">
-                    <col style="width: 17%;">
-                    <col style="width: 9%;">
+                    <col style="width: 7%;">
                     <col style="width: 9.5%;">
-                    <col style="width: 12%;">
-                    <col style="width: 12%;">
-                    <col style="width: 8%;">
-                    <col style="width: 10%;">
-                    <col style="width: 18%;">
+                    <col style="width: 9.5%;">
+                    <col style="width: 6%;">
+                    <col style="width: 7.5%;">
+                    <col style="width: 27%;">
                 </colgroup>
                 <thead>
                     <tr>
                         <th>Room</th>
                         <th>Class</th>
-                        <th>Subject</th>
+                        <th>Sub</th>
                         <th>Gender</th>
                         <th>Start</th>
                         <th>End</th>
                         <th>Cnt</th>
-                        <th>Room<br>Total</th>
+                        <th>Room<br>Tot</th>
                         <th style="background-color:#dbeafe;">வினாத்தாள் விவரம் (QP Count)</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${committeeRowsHtml}
                     <tr class="bg-slate-100 font-black">
-                        <td colspan="6" style="text-align:right;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
+                        <td colspan="6" style="text-align:right; font-size:14px; font-weight:900;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை:</td>
                         <td class="print-data-cell">${grandTotal}</td>
                         <td class="print-room-total">${grandTotal}</td>
-                        <td class="bg-blue-50 font-black">மொத்தம்: ${grandTotal}</td>
+                        <td class="bg-blue-50 font-black" style="font-size:15px;">மொத்தம்: ${grandTotal}</td>
                     </tr>
                 </tbody>
             </table>
@@ -1297,7 +1297,6 @@ function generateFinalOutputs() {
             ${dutyHtml}
         </div>
     `;
-
     window.roomVisualData = {};
     window.selectedSeatSwap = null;
 
