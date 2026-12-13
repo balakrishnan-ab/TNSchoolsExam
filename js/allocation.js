@@ -1722,3 +1722,108 @@ window.autoFillMatrix = function () {
     if (typeof updateMatrixTotals === 'function') updateMatrixTotals();
     if (typeof recalcMatrix === 'function') recalcMatrix();
 };
+// =========================================================================
+// OVERRIDE autoFillMatrix AT THE VERY END OF js/allocation.js
+// =========================================================================
+window.autoFillMatrix = function () {
+    const tbody = document.getElementById('matrixBody');
+    const thead = document.getElementById('matrixHead');
+    if (!tbody || !thead) {
+        alert('அட்டவணை கிடைக்கவில்லை (#matrixBody / #matrixHead)');
+        return;
+    }
+
+    const maxClasses = parseInt(document.getElementById('maxClassesPerRoom')?.value || '3', 10);
+    const genderRule = document.querySelector('input[name="genderRule"]:checked')?.value || 'strict';
+
+    const roomTrs = Array.from(tbody.querySelectorAll('tr')).filter(tr => tr.querySelector('input'));
+    if (roomTrs.length === 0) {
+        alert('அறை வரிசைகள் எதுவும் இல்லை!');
+        return;
+    }
+
+    const rooms = roomTrs.map(tr => {
+        const capText = (tr.cells[1]?.textContent || tr.dataset.cap || '36').replace(/\D/g, '');
+        const cap = parseInt(capText || '36', 10);
+        const inputs = Array.from(tr.querySelectorAll('input')).filter(i => !i.disabled);
+        inputs.forEach(i => { i.value = 0; });
+        return { tr, cap, rem: cap, grades: new Set(), gender: null, inputs };
+    });
+
+    const numCols = rooms[0].inputs.length;
+    const headRows = Array.from(thead.querySelectorAll('tr'));
+    const classCells = headRows[1] ? Array.from(headRows[1].cells) : [];
+    const countCells = headRows[2] ? Array.from(headRows[2].cells) : [];
+
+    const clsOffset = Math.max(0, classCells.length - numCols);
+    const cntOffset = Math.max(0, countCells.length - numCols);
+
+    const cols = [];
+    for (let i = 0; i < numCols; i++) {
+        const rawLabel = (classCells[clsOffset + i]?.textContent || '')
+            .replace(/⬅️|➡️/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        const gradeMatch = rawLabel.match(/^(\d+)/);
+        const grade = gradeMatch ? gradeMatch[1] : rawLabel;
+
+        const cntRaw = countCells[cntOffset + i]?.textContent || '';
+        const totMatch = cntRaw.match(/மொ\s*:\s*(\d+)/) || cntRaw.match(/(\d+)/);
+        const total = totMatch ? parseInt(totMatch[1], 10) : 0;
+
+        const gender = rooms[0].inputs[i]?.dataset?.gender ||
+            (/boy|மாணவர்|\(b\)/i.test(rawLabel) ? 'B' : 'G');
+
+        cols.push({ idx: i, label: rawLabel, grade, gender, rem: total });
+    }
+
+    for (const col of cols) {
+        if (col.rem <= 0) continue;
+        for (const rm of rooms) {
+            if (col.rem <= 0) break;
+            if (rm.rem <= 0) continue;
+            if (genderRule === 'strict' && rm.gender && rm.gender !== col.gender) continue;
+            if (!rm.grades.has(col.grade) && rm.grades.size >= maxClasses) continue;
+
+            const shareLimit = maxClasses < 99 ? Math.max(1, Math.floor(rm.cap / maxClasses)) : rm.cap;
+            const alreadyGradeInRoom = cols
+                .filter(c => c.grade === col.grade && c.gender === col.gender)
+                .reduce((sum, c) => sum + (parseInt(rm.inputs[c.idx]?.value || '0', 10) || 0), 0);
+
+            const canTake = Math.min(col.rem, rm.rem, Math.max(1, shareLimit - alreadyGradeInRoom));
+            if (canTake > 0) {
+                const inp = rm.inputs[col.idx];
+                inp.value = (parseInt(inp.value || '0', 10) + canTake);
+                col.rem -= canTake;
+                rm.rem -= canTake;
+                rm.grades.add(col.grade);
+                if (!rm.gender) rm.gender = col.gender;
+            }
+        }
+    }
+
+    // Second pass for leftover students in allowed rooms
+    for (const col of cols) {
+        if (col.rem <= 0) continue;
+        for (const rm of rooms) {
+            if (col.rem <= 0) break;
+            if (rm.rem <= 0) continue;
+            if (genderRule === 'strict' && rm.gender && rm.gender !== col.gender) continue;
+            if (!rm.grades.has(col.grade) && rm.grades.size >= maxClasses) continue;
+
+            const canTake = Math.min(col.rem, rm.rem);
+            if (canTake > 0) {
+                const inp = rm.inputs[col.idx];
+                inp.value = (parseInt(inp.value || '0', 10) + canTake);
+                col.rem -= canTake;
+                rm.rem -= canTake;
+                rm.grades.add(col.grade);
+                if (!rm.gender) rm.gender = col.gender;
+            }
+        }
+    }
+
+    rooms.forEach(rm => {
+        rm.inputs.forEach(inp => inp.dispatchEvent(new Event('input', { bubbles: true })));
+    });
+};
