@@ -1434,270 +1434,291 @@ function downloadCSV() {
     link.click();
 }
 // =========================================================================
-// ROW REORDERING, LARGE FONT ENHANCEMENT & MAX CLASSES PER ROOM AUTO-FILL
+// FIXED: COLUMN REORDERING (12, 10, 8, 6), LARGE FONTS & STRICT MAX GRADES/ROOM
 // =========================================================================
 
-function getMatrixOrderStorageKey() {
+function getColOrderStorageKey() {
     const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
     const sessionKey = document.getElementById('allocExamSelect')?.value || 'default';
-    return `esp_matrix_row_order_${schoolId}_${sessionKey}`;
+    return `esp_matrix_col_order_${schoolId}_${sessionKey}`;
 }
 
-function getSavedMatrixRowOrder() {
+function getSavedColOrder() {
     try {
-        return JSON.parse(localStorage.getItem(getMatrixOrderStorageKey()) || '[]');
+        return JSON.parse(localStorage.getItem(getColOrderStorageKey()) || '[]');
     } catch (e) {
         return [];
     }
 }
 
-function saveCurrentMatrixRowOrder() {
-    const tbody = document.getElementById('matrixBody');
-    if (!tbody) return;
-    const keys = Array.from(tbody.querySelectorAll('tr[data-row-key]')).map(tr => tr.dataset.rowKey);
-    localStorage.setItem(getMatrixOrderStorageKey(), JSON.stringify(keys));
+function saveCurrentColOrder() {
+    const thead = document.getElementById('matrixHead');
+    if (!thead) return;
+    const keys = Array.from(thead.querySelectorAll('th[data-col-key]')).map(th => th.dataset.colKey);
+    localStorage.setItem(getColOrderStorageKey(), JSON.stringify(keys));
 }
 
-function resetCustomRowOrder() {
-    localStorage.removeItem(getMatrixOrderStorageKey());
+window.resetCustomRowOrder = function () {
+    localStorage.removeItem(getColOrderStorageKey());
     if (typeof initAllocationMatrix === 'function') {
         initAllocationMatrix();
     }
+};
+
+// Extract Grade Level (e.g., "12" from "12-A1(EM)", "10" from "10-A(EM)", "8" from "8-A(EM)")
+function extractGradeLevel(label) {
+    const clean = String(label || '').trim();
+    const match = clean.match(/^(\d+)/);
+    return match ? match[1] : clean.split(/[-\s(]/)[0].trim();
 }
 
-function moveMatrixRow(btn, direction) {
-    const tr = btn.closest('tr');
-    const tbody = document.getElementById('matrixBody');
-    if (!tr || !tbody) return;
+// Move a class column left (-1) or right (+1) within its gender group
+window.moveMatrixClassCol = function (btn, direction) {
+    const th = btn.closest('th[data-col-key]');
+    if (!th) return;
+    const table = document.getElementById('matrixTable');
+    const colIndex = th.cellIndex;
+    const targetIndex = colIndex + direction;
 
-    if (direction === -1 && tr.previousElementSibling) {
-        tbody.insertBefore(tr, tr.previousElementSibling);
-    } else if (direction === 1 && tr.nextElementSibling) {
-        tbody.insertBefore(tr.nextElementSibling, tr);
-    }
-    saveCurrentMatrixRowOrder();
-    if (typeof recalcMatrixTotals === 'function') recalcMatrixTotals();
-}
+    // Prevent moving across Room/Cap/Rows or Total columns or across Girls/Boys boundary
+    const targetTh = th.parentElement.cells[targetIndex];
+    if (!targetTh || !targetTh.dataset.colKey) return;
+    if (th.dataset.gender !== targetTh.dataset.gender) return;
 
-// Enhance matrix rows with Up/Down controls, Drag & Drop, and Larger Typography
-function enhanceAllocationMatrixUI() {
-    const tbody = document.getElementById('matrixBody');
-    const thead = document.getElementById('matrixHead');
-    if (!tbody || !thead) return;
-
-    const rows = Array.from(tbody.querySelectorAll('tr'));
-    if (rows.length === 0) return;
-
-    // Add Order column header if not present
-    const headRow = thead.querySelector('tr');
-    if (headRow && !headRow.querySelector('.order-col-th')) {
-        const th = document.createElement('th');
-        th.className = 'p-2 border bg-slate-200 text-xs font-extrabold order-col-th';
-        th.textContent = 'வரிசை';
-        headRow.insertBefore(th, headRow.firstChild);
-    }
-
-    // Assign stable row keys and apply saved order
-    rows.forEach((tr, idx) => {
-        if (tr.dataset.enhanced === '1') return;
-        const firstCellText = (tr.cells[0]?.textContent || '').trim();
-        const rowKey = firstCellText || `row_${idx}`;
-        tr.dataset.rowKey = rowKey;
-        tr.dataset.enhanced = '1';
-        tr.classList.add('matrix-row-draggable');
-        tr.setAttribute('draggable', 'true');
-
-        // Make class name & student count cells larger and bolder
-        if (tr.cells[0]) tr.cells[0].classList.add('matrix-class-label', 'px-3', 'py-2');
-        if (tr.cells[1]) tr.cells[1].classList.add('matrix-count-badge');
-
-        // Insert Move Up / Down handle cell
-        const orderTd = document.createElement('td');
-        orderTd.className = 'p-1 border bg-slate-100 whitespace-nowrap select-none';
-        orderTd.innerHTML = `
-            <div class="inline-flex items-center gap-1">
-                <span class="cursor-grab text-slate-400 font-bold text-sm" title="இழுத்து மாற்றவும்">⠿</span>
-                <button type="button" onclick="moveMatrixRow(this, -1)" title="மேலே நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1.5 py-0.5 text-xs font-black text-blue-900">⬆️</button>
-                <button type="button" onclick="moveMatrixRow(this, 1)" title="கீழே நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1.5 py-0.5 text-xs font-black text-blue-900">⬇️</button>
-            </div>
-        `;
-        tr.insertBefore(orderTd, tr.firstChild);
+    Array.from(table.rows).forEach(row => {
+        // Skip top group header row if it uses colspan
+        if (row.parentElement.tagName === 'THEAD' && row.rowIndex === 0) return;
+        const cells = row.cells;
+        if (!cells[colIndex] || !cells[targetIndex]) return;
+        if (direction === -1) {
+            row.insertBefore(cells[colIndex], cells[targetIndex]);
+        } else {
+            row.insertBefore(cells[targetIndex], cells[colIndex]);
+        }
     });
 
-    // Apply saved row order if available
-    const savedOrder = getSavedMatrixRowOrder();
-    if (savedOrder.length > 0) {
-        const currentRows = Array.from(tbody.querySelectorAll('tr[data-row-key]'));
-        currentRows.sort((a, b) => {
-            const ia = savedOrder.indexOf(a.dataset.rowKey);
-            const ib = savedOrder.indexOf(b.dataset.rowKey);
-            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    saveCurrentColOrder();
+};
+
+// Enhance Matrix Header & Cells (Large fonts + Left/Right column reorder buttons)
+function enhanceMatrixTableColumns() {
+    const table = document.getElementById('matrixTable');
+    const thead = document.getElementById('matrixHead');
+    const tbody = document.getElementById('matrixBody');
+    if (!table || !thead || !tbody) return;
+
+    const headRows = Array.from(thead.querySelectorAll('tr'));
+    if (headRows.length < 2) return;
+
+    // Class headers are typically in the 2nd row of thead (below Girls / Boys banner)
+    const classHeaderRow = headRows[1];
+    const countHeaderRow = headRows[2] || null;
+    const firstBodyRow = tbody.querySelector('tr');
+    if (!firstBodyRow) return;
+
+    // Map each class header cell to its exact column index in tbody
+    // Note: Room, Cap, Rows usually have rowspan in headRows[0], so classHeaderRow starts at class 0
+    const offset = firstBodyRow.cells.length - classHeaderRow.cells.length - 1; // -1 for Total column
+
+    Array.from(classHeaderRow.cells).forEach((th, idx) => {
+        if (th.dataset.enhanced === '1') return;
+        const rawText = th.textContent.replace(/\s+/g, ' ').trim();
+        if (!rawText || /total|மொத்தம்/i.test(rawText)) return;
+
+        const bodyColIdx = offset + idx;
+        const sampleCell = firstBodyRow.cells[bodyColIdx];
+        const sampleInp = sampleCell ? sampleCell.querySelector('input') : null;
+        const gender = sampleInp?.dataset?.gender || (idx < classHeaderRow.cells.length / 2 ? 'G' : 'B');
+        const colKey = `${gender}_${rawText}`;
+
+        th.dataset.colKey = colKey;
+        th.dataset.gender = gender;
+        th.dataset.enhanced = '1';
+        th.classList.add('text-base', 'font-black', 'px-2', 'py-1.5');
+
+        // Add subtle Left / Right reorder buttons inside class header
+        const navWrap = document.createElement('div');
+        navWrap.className = 'flex justify-center gap-1 mt-1 no-print';
+        navWrap.innerHTML = `
+            <button type="button" onclick="moveMatrixClassCol(this, -1)" title="இடதுபுறம் நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1.5 py-0 text-[11px] font-black text-blue-900">⬅️</button>
+            <button type="button" onclick="moveMatrixClassCol(this, 1)" title="வலதுபுறம் நகர்த்து" class="bg-white hover:bg-blue-100 border border-slate-300 rounded px-1.5 py-0 text-[11px] font-black text-blue-900">➡️</button>
+        `;
+        th.appendChild(navWrap);
+    });
+
+    // Make count sub-headers ("மொ: 5 / மீ: 0") larger and bolder
+    if (countHeaderRow) {
+        Array.from(countHeaderRow.cells).forEach(th => {
+            th.classList.add('text-sm', 'font-extrabold');
         });
-        currentRows.forEach(r => tbody.appendChild(r));
     }
 
-    // Attach Drag & Drop listeners once
-    if (!tbody.dataset.dndBound) {
-        tbody.dataset.dndBound = '1';
-        let draggedRow = null;
-
-        tbody.addEventListener('dragstart', (e) => {
-            const tr = e.target.closest('tr[data-row-key]');
-            if (!tr) return;
-            draggedRow = tr;
-            tr.classList.add('matrix-row-dragging');
-            e.dataTransfer.effectAllowed = 'move';
+    // Make body inputs and totals larger
+    Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+        if (tr.cells[0]) tr.cells[0].classList.add('text-base', 'font-black');
+        const lastCell = tr.cells[tr.cells.length - 1];
+        if (lastCell) lastCell.classList.add('text-base', 'font-black');
+        tr.querySelectorAll('input').forEach(inp => {
+            inp.classList.add('text-base', 'font-extrabold');
         });
-
-        tbody.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            const targetRow = e.target.closest('tr[data-row-key]');
-            if (!draggedRow || !targetRow || draggedRow === targetRow) return;
-            const rect = targetRow.getBoundingClientRect();
-            const after = (e.clientY - rect.top) > (rect.height / 2);
-            tbody.insertBefore(draggedRow, after ? targetRow.nextSibling : targetRow);
-        });
-
-        tbody.addEventListener('dragend', () => {
-            if (draggedRow) draggedRow.classList.remove('matrix-row-dragging');
-            draggedRow = null;
-            saveCurrentMatrixRowOrder();
-            if (typeof recalcMatrixTotals === 'function') recalcMatrixTotals();
-        });
-    }
+    });
 }
 
-// Extract Grade/Class Level (e.g., "12" from "12-A1 (Girls)", "10" from "10-B", "8" from "8-A")
-function extractGradeLevel(rowLabel) {
-    const match = String(rowLabel || '').trim().match(/^(\d+)/);
-    return match ? match[1] : String(rowLabel || '').split(/[-\s(]/)[0].trim();
-}
-
-// Wrap existing initAllocationMatrix so UI enhancements run automatically
+// Hook into initAllocationMatrix
 if (typeof window.initAllocationMatrix === 'function' && !window._origInitAllocationMatrix) {
     window._origInitAllocationMatrix = window.initAllocationMatrix;
     window.initAllocationMatrix = function (...args) {
         const res = window._origInitAllocationMatrix.apply(this, args);
-        enhanceAllocationMatrixUI();
+        enhanceMatrixTableColumns();
         return res;
     };
 }
 
-// Smart Auto-Fill respecting Row Order & Max Classes per Room (e.g. 12, 10, 8)
+// =========================================================================
+// STRICT MAX-CLASSES-PER-ROOM AUTO-FILL (FIXES 4-CLASS OVERFLOW IN ROOM 2)
+// =========================================================================
 window.autoFillMatrix = function () {
     const tbody = document.getElementById('matrixBody');
     const thead = document.getElementById('matrixHead');
     if (!tbody || !thead) return;
 
-    const maxClasses = parseInt(document.getElementById('maxClassesPerRoom')?.value || '2', 10);
+    const maxClasses = parseInt(document.getElementById('maxClassesPerRoom')?.value || '3', 10);
     const genderRule = document.querySelector('input[name="genderRule"]:checked')?.value || 'strict';
 
-    const rows = Array.from(tbody.querySelectorAll('tr[data-row-key]'));
-    if (rows.length === 0) return;
+    const roomRows = Array.from(tbody.querySelectorAll('tr'));
+    if (roomRows.length === 0) return;
 
-    // Identify room columns from inputs in first row
-    const firstRowInputs = Array.from(rows[0].querySelectorAll('input[type="number"]'));
-    const numRooms = firstRowInputs.length;
-    if (numRooms === 0) return;
+    const headRows = Array.from(thead.querySelectorAll('tr'));
+    const classHeaderCells = headRows[1] ? Array.from(headRows[1].cells) : [];
+    const countHeaderCells = headRows[2] ? Array.from(headRows[2].cells) : [];
 
-    // Read room capacities from header or dataset
-    const headerCells = Array.from(thead.querySelectorAll('th'));
-    const roomCaps = [];
-    for (let r = 0; r < numRooms; r++) {
-        // Look for capacity in header text like "Room 2 (20)" or input max attribute
-        const inpMax = parseInt(firstRowInputs[r].getAttribute('max') || '0', 10);
-        if (inpMax > 0) {
-            roomCaps.push(inpMax);
-        } else {
-            const th = headerCells[headerCells.length - numRooms + r];
-            const capMatch = th?.textContent?.match(/\((\d+)\)/);
-            roomCaps.push(capMatch ? parseInt(capMatch[1], 10) : 20);
-        }
-    }
-
-    // Clear all existing inputs first
-    rows.forEach(tr => {
-        tr.querySelectorAll('input[type="number"]').forEach(inp => { inp.value = 0; });
+    // 1. Clear all existing room inputs
+    roomRows.forEach(tr => {
+        tr.querySelectorAll('input[type="number"], input[type="text"]').forEach(inp => {
+            if (!inp.readOnly && !inp.disabled) inp.value = 0;
+        });
     });
 
-    // Build queue in exact user-arranged row order
-    const queue = rows.map((tr, rIdx) => {
-        const label = (tr.querySelector('.matrix-class-label')?.textContent || '').trim();
-        const totalBadge = (tr.querySelector('.matrix-count-badge')?.textContent || '0').replace(/\D/g, '');
-        const count = parseInt(totalBadge || '0', 10);
-        const gender = /girl|மாணவி|\(G\)/i.test(label) ? 'G' : (/boy|மாணவர்|\(B\)/i.test(label) ? 'B' : 'M');
+    // 2. Build Room States (each row in tbody is a Room)
+    const rooms = roomRows.map((tr, rIdx) => {
+        const capText = (tr.cells[1]?.textContent || '').replace(/\D/g, '');
+        const cap = parseInt(capText || '36', 10);
+        const inputs = Array.from(tr.querySelectorAll('input')).filter(i => !i.readOnly && !i.disabled);
         return {
             rIdx,
             tr,
-            label,
-            grade: extractGradeLevel(label),
-            gender,
-            remaining: count,
-            inputs: Array.from(tr.querySelectorAll('input[type="number"]'))
+            cap,
+            rem: cap,
+            grades: new Set(), // Tracks distinct Grades (e.g., "12", "10", "8") in this room
+            gender: null,      // 'G' or 'B' when genderRule === 'strict'
+            inputs
         };
-    }).filter(item => item.remaining > 0);
+    });
 
-    // Track room usage: remaining capacity, distinct grades mixed, and gender lock
-    const roomsState = roomCaps.map((cap, idx) => ({
-        idx,
-        cap,
-        rem: cap,
-        grades: new Set(),
-        gender: null
-    }));
+    const numCols = rooms[0]?.inputs?.length || 0;
+    if (numCols === 0) return;
 
-    // Fill room-by-room in row order while obeying maxClasses per room & gender rule
-    for (const item of queue) {
-        for (const rm of roomsState) {
-            if (item.remaining <= 0) break;
-            if (rm.rem <= 0) continue;
-
-            // Enforce Gender Rule
-            if (genderRule === 'strict' && rm.gender && item.gender !== 'M' && rm.gender !== item.gender) {
-                continue;
-            }
-
-            // Enforce Max Classes (Grades) per Room constraint
-            const alreadyInRoom = rm.grades.has(item.grade);
-            if (!alreadyInRoom && rm.grades.size >= maxClasses) {
-                continue;
-            }
-
-            // Allocate seats (balanced per class if multiple classes share the room)
-            const targetShare = maxClasses > 1 && rm.grades.size === 0
-                ? Math.min(rm.rem, Math.ceil(rm.cap / maxClasses))
-                : rm.rem;
-
-            const alloc = Math.min(item.remaining, rm.rem, Math.max(1, targetShare));
-            if (alloc > 0) {
-                const currentVal = parseInt(item.inputs[rm.idx].value || '0', 10);
-                item.inputs[rm.idx].value = currentVal + alloc;
-                item.remaining -= alloc;
-                rm.rem -= alloc;
-                rm.grades.add(item.grade);
-                if (!rm.gender && item.gender !== 'M') rm.gender = item.gender;
-            }
+    // 3. Build Class/Section Columns Queue in exact left-to-right table order
+    const columns = [];
+    for (let c = 0; c < numCols; c++) {
+        // Extract class name from header (excluding arrow button text)
+        const thClone = classHeaderCells[c]?.cloneNode(true);
+        if (thClone) {
+            thClone.querySelectorAll('button, .no-print').forEach(el => el.remove());
         }
+        const classTitle = (thClone?.textContent || '').replace(/\s+/g, ' ').trim();
+        const grade = extractGradeLevel(classTitle);
 
-        // Second pass for any leftover students of this class if rooms still have space & grade limit allows
-        for (const rm of roomsState) {
-            if (item.remaining <= 0) break;
+        // Extract total student count from "மொ: 5" in countHeaderCells
+        const countText = countHeaderCells[c]?.textContent || '';
+        const totMatch = countText.match(/மொ\s*:\s*(\d+)/) || countText.match(/(\d+)/);
+        const totalStudents = totMatch ? parseInt(totMatch[1], 10) : 0;
+
+        // Determine gender ('G' for first half / Girls, 'B' for second half / Boys)
+        const inpGender = rooms[0].inputs[c]?.dataset?.gender;
+        const gender = inpGender || (c < numCols / 2 ? 'G' : 'B');
+
+        columns.push({
+            cIdx: c,
+            classTitle,
+            grade,
+            gender,
+            remaining: totalStudents
+        });
+    }
+
+    // 4. Allocate strictly obeying maxClasses (Grades) per room
+    // Group columns by Grade in order of appearance so sections of the same grade (e.g. 12-A, 12-A1) pair naturally
+    for (const col of columns) {
+        if (col.remaining <= 0) continue;
+
+        for (const rm of rooms) {
+            if (col.remaining <= 0) break;
             if (rm.rem <= 0) continue;
-            if (genderRule === 'strict' && rm.gender && item.gender !== 'M' && rm.gender !== item.gender) continue;
-            if (!rm.grades.has(item.grade) && rm.grades.size >= maxClasses) continue;
 
-            const alloc = Math.min(item.remaining, rm.rem);
-            if (alloc > 0) {
-                const currentVal = parseInt(item.inputs[rm.idx].value || '0', 10);
-                item.inputs[rm.idx].value = currentVal + alloc;
-                item.remaining -= alloc;
-                rm.rem -= alloc;
-                rm.grades.add(item.grade);
+            // Rule A: Strict Gender separation
+            if (genderRule === 'strict' && rm.gender && rm.gender !== col.gender) {
+                continue;
+            }
+
+            // Rule B: Strict Max Grades per Room (e.g. max 3 grades: 12, 10, 8 — NEVER 4)
+            const gradeAlreadyPresent = rm.grades.has(col.grade);
+            if (!gradeAlreadyPresent && rm.grades.size >= maxClasses) {
+                continue;
+            }
+
+            // Balanced share per grade so 3 different classes (e.g. 12, 10, 8) fit together in one 36-seat room
+            const sharePerGrade = Math.floor(rm.cap / maxClasses);
+            const currentGradeSeats = columns
+                .filter(other => other.grade === col.grade && other.gender === col.gender)
+                .reduce((sum, other) => sum + (parseInt(rm.inputs[other.cIdx]?.value || '0', 10)), 0);
+
+            const allowedForThisGrade = Math.max(1, sharePerGrade - currentGradeSeats);
+            const toAssign = Math.min(col.remaining, rm.rem, allowedForThisGrade);
+
+            if (toAssign > 0) {
+                const cur = parseInt(rm.inputs[col.cIdx].value || '0', 10);
+                rm.inputs[col.cIdx].value = cur + toAssign;
+                col.remaining -= toAssign;
+                rm.rem -= toAssign;
+                rm.grades.add(col.grade);
+                if (!rm.gender) rm.gender = col.gender;
             }
         }
     }
 
-    // Trigger recalculation / UI update if function exists in allocation.js
-    if (typeof updateMatrixStats === 'function') updateMatrixStats();
-    if (typeof recalcMatrixTotals === 'function') recalcMatrixTotals();
+    // 5. Second Pass: Fill any remaining seats in rooms ONLY with grades ALREADY inside that room (or if room still has < maxClasses)
+    for (const col of columns) {
+        if (col.remaining <= 0) continue;
+
+        for (const rm of rooms) {
+            if (col.remaining <= 0) break;
+            if (rm.rem <= 0) continue;
+            if (genderRule === 'strict' && rm.gender && rm.gender !== col.gender) continue;
+
+            // STRICT CHECK: Never exceed maxClasses distinct grades in a room
+            if (!rm.grades.has(col.grade) && rm.grades.size >= maxClasses) {
+                continue;
+            }
+
+            const toAssign = Math.min(col.remaining, rm.rem);
+            if (toAssign > 0) {
+                const cur = parseInt(rm.inputs[col.cIdx].value || '0', 10);
+                rm.inputs[col.cIdx].value = cur + toAssign;
+                col.remaining -= toAssign;
+                rm.rem -= toAssign;
+                rm.grades.add(col.grade);
+                if (!rm.gender) rm.gender = col.gender;
+            }
+        }
+    }
+
+    // Trigger existing table recalculation (Remaining "மீ:" and Room "Total")
+    const anyInput = rooms[0]?.inputs[0];
+    if (anyInput) {
+        anyInput.dispatchEvent(new Event('input', { bubbles: true }));
+        anyInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (typeof updateMatrixTotals === 'function') updateMatrixTotals();
+    if (typeof recalcMatrix === 'function') recalcMatrix();
 };
