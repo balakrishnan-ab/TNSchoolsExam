@@ -23,19 +23,26 @@ function setupAllocationView() {
     });
 
     const sel = document.getElementById('allocExamSelect');
-    sel.innerHTML = uniqueSessions.map(u => `<option value="${u.key}">${u.label}</option>`).join('');
+    if (sel) {
+        sel.innerHTML = uniqueSessions.map(u => `<option value="${u.key}">${u.label}</option>`).join('');
+    }
 
-    document.getElementById('allocRoomCount').value = Math.min(5, rooms.length || 1);
-    document.getElementById('allocRoomCheckboxes').innerHTML = rooms.map((r, idx) => {
-        const isChk = idx < 5;
-        return `
-            <label class="alloc-rm-pill cursor-pointer border px-2.5 py-1 rounded-md text-xs font-bold transition select-none inline-flex items-center gap-1.5 ${isChk ? 'bg-blue-100 border-blue-500 text-blue-950' : 'bg-white border-slate-300 text-slate-600'}">
-                <input type="checkbox" class="alloc-rm-cb accent-blue-700" value="${r.roomNo}" ${isChk ? 'checked' : ''} onchange="onRoomCheckboxToggle()">
-                <span>Room ${r.roomNo}</span>
-                <span class="text-[10px] font-semibold opacity-80">(${r.capacity} | ${r.perBench || 2}/b)</span>
-            </label>
-        `;
-    }).join('');
+    const rmCntEl = document.getElementById('allocRoomCount');
+    if (rmCntEl) rmCntEl.value = Math.min(5, rooms.length || 1);
+
+    const rmCbWrap = document.getElementById('allocRoomCheckboxes');
+    if (rmCbWrap) {
+        rmCbWrap.innerHTML = rooms.map((r, idx) => {
+            const isChk = idx < 5;
+            return `
+                <label class="alloc-rm-pill cursor-pointer border px-2.5 py-1 rounded-md text-xs font-bold transition select-none inline-flex items-center gap-1.5 ${isChk ? 'bg-blue-100 border-blue-500 text-blue-950' : 'bg-white border-slate-300 text-slate-600'}">
+                    <input type="checkbox" class="alloc-rm-cb accent-blue-700" value="${r.roomNo}" ${isChk ? 'checked' : ''} onchange="onRoomCheckboxToggle()">
+                    <span>Room ${r.roomNo}</span>
+                    <span class="text-[10px] font-semibold opacity-80">(${r.capacity} | ${r.perBench || 2}/b)</span>
+                </label>
+            `;
+        }).join('');
+    }
 
     initAllocationMatrix();
 }
@@ -474,7 +481,6 @@ function autoFillMatrix() {
             if (!distinctGrades.includes(g)) distinctGrades.push(g);
         });
 
-        // Pass A: Balanced per-grade share (e.g., 36 seats & 3 classes -> 12 + 12 + 12)
         for (const rs of roomStates) {
             if (rs.remCap <= 0) continue;
 
@@ -498,7 +504,6 @@ function autoFillMatrix() {
             }
         }
 
-        // Pass B: Deficit fill — add next available grade(s) up to maxClasses if short, then fill remaining space
         for (const rs of roomStates) {
             if (rs.remCap <= 0) continue;
 
@@ -518,7 +523,6 @@ function autoFillMatrix() {
             }
         }
 
-        // Pass C: Guaranteed full seating across available seats
         for (const col of grp.cols) {
             if (rem[col.key] <= 0) continue;
             const g = extractGradeKey(col.classLabel);
@@ -543,7 +547,6 @@ function autoFillMatrix() {
         }
     });
 
-    // Final pass across ALL activeRooms for any remaining students
     matrixColumns.forEach(col => {
         if (rem[col.key] <= 0) return;
         for (const rm of activeRooms) {
@@ -559,6 +562,172 @@ function autoFillMatrix() {
     });
 
     renderMatrixTable();
+}
+
+// ---------------------------------------------------------
+// PRINT 2 ROOMS PER PAGE + ASSIGN SEATING TO OTHER EXAM DAYS
+// ---------------------------------------------------------
+function togglePrintTwoRoomsPerPage() {
+    const cb = document.getElementById('printTwoRoomsPerPage');
+    if (cb && cb.checked) {
+        document.body.classList.add('print-two-rooms-per-page');
+    } else {
+        document.body.classList.remove('print-two-rooms-per-page');
+    }
+}
+
+function openAssignOtherDaysModal() {
+    if (!window.roomVisualData || Object.keys(window.roomVisualData).length === 0) {
+        alert("முதலில் இருக்கை ஒதுக்கீட்டை உருவாக்கவும் (Generate).");
+        return;
+    }
+
+    const currentExamVal = document.getElementById('allocExamSelect')?.value || '';
+    const [curDate, curSess] = currentExamVal.split('|');
+
+    const tt = getData(schoolDataKey('timetable'), []);
+    const sessionMap = new Map();
+    tt.forEach(t => {
+        const d = String(t.date || '').trim();
+        const s = String(t.session || '').trim();
+        if (!d || !s) return;
+        const key = `${d}|${s}|${t.title || ''}`;
+        if (!sessionMap.has(key)) {
+            sessionMap.set(key, {
+                key,
+                date: d,
+                session: s,
+                title: t.title || '',
+                subjects: new Set()
+            });
+        }
+        if (t.subjectCode || t.subject) {
+            sessionMap.get(key).subjects.add(t.subjectCode || t.subject);
+        }
+    });
+
+    const otherSessions = Array.from(sessionMap.values()).filter(
+        item => !(item.date === curDate && item.session === curSess)
+    );
+
+    if (otherSessions.length === 0) {
+        alert("தேர்வு அட்டவணையில் (TimeTable) வேறு தேர்வு தேதிகள் / வேளைகள் எதுவும் இல்லை.");
+        return;
+    }
+
+    let modal = document.getElementById('assignOtherDaysModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'assignOtherDaysModal';
+        modal.className = 'fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print';
+        document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full p-5 space-y-4 border-2 border-indigo-900 text-slate-800">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="text-base font-extrabold text-indigo-950">📅 பிற தேர்வு நாட்களுக்கு இருக்கைகளை Assign செய்தல்</h3>
+                <button onclick="closeAssignOtherDaysModal()" class="text-slate-500 hover:text-red-600 font-bold">✖</button>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">
+                தற்போதைய நாள் (<b>${formatDisplayDate(curDate)} - ${curSess}</b>) இருக்கை அமைப்பை அதே மாணவர்கள் தேர்வு எழுதும் கீழ்க்கண்ட நாட்களுக்கும் ஒதுக்கி சேமிக்கலாம்:
+            </p>
+            <div class="space-y-2 max-h-64 overflow-y-auto border rounded-lg p-2.5 bg-slate-50">
+                ${otherSessions.map((item, i) => {
+                    const subList = Array.from(item.subjects).join(', ');
+                    return `
+                        <label class="flex items-start gap-2.5 p-2 bg-white rounded border border-slate-200 hover:border-indigo-400 cursor-pointer text-xs">
+                            <input type="checkbox" class="assign-day-cb mt-0.5 w-4 h-4 accent-indigo-700" data-key="${encodeURIComponent(item.key)}" ${i === 0 ? 'checked' : ''}>
+                            <div class="flex-1">
+                                <div class="font-black text-slate-900">${formatDisplayDate(item.date)} (${item.session})</div>
+                                <div class="text-slate-600 font-semibold">${item.title}</div>
+                                ${subList ? `<div class="text-[11px] text-indigo-800 font-bold mt-0.5">பாடங்கள்: ${subList}</div>` : ''}
+                            </div>
+                        </label>
+                    `;
+                }).join('')}
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button onclick="closeAssignOtherDaysModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-lg text-xs">ரத்து</button>
+                <button onclick="applySeatingToSelectedDays()" class="bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-4 py-2 rounded-lg text-xs shadow">✅ தேர்ந்தெடுத்த நாட்களுக்கு Assign செய்</button>
+            </div>
+        </div>
+    `;
+    modal.classList.remove('hidden');
+}
+
+function closeAssignOtherDaysModal() {
+    const modal = document.getElementById('assignOtherDaysModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function applySeatingToSelectedDays() {
+    const checkedBoxes = Array.from(document.querySelectorAll('.assign-day-cb:checked'));
+    if (checkedBoxes.length === 0) {
+        alert("குறைந்தது ஒரு தேர்வு நாளையாவது டிக் செய்யவும்.");
+        return;
+    }
+
+    await pullSchoolWorkspaceFromCloud(currentSchool.id);
+    let savedPlans = getData(schoolDataKey('saved_seating'), []);
+
+    const activeRoomNos = getActiveRooms().map(r => r.roomNo);
+    const benchMode = document.querySelector('input[name="benchOrderMode"]:checked')?.value || 'interleave';
+    const useShortSub = document.getElementById('useShortSubjectPrint')?.checked ?? true;
+    const useShortTch = document.getElementById('useShortTeacherPrint')?.checked ?? true;
+
+    const appliedLabels = [];
+
+    checkedBoxes.forEach(cb => {
+        const fullKey = decodeURIComponent(cb.dataset.key || '');
+        const [tDate, tSess, tTitle] = fullKey.split('|');
+        if (!tDate || !tSess) return;
+
+        const clonedVisual = JSON.parse(JSON.stringify(window.roomVisualData));
+        Object.keys(clonedVisual).forEach(rNo => {
+            clonedVisual[rNo].selDate = formatDisplayDate(tDate);
+            clonedVisual[rNo].selSess = tSess;
+            clonedVisual[rNo].selTitle = tTitle || clonedVisual[rNo].selTitle;
+        });
+
+        const planName = `${formatDisplayDate(tDate)} - ${tSess} (Assigned)`;
+
+        const existingIdx = savedPlans.findIndex(p => p.date === tDate && p.session === tSess && p.planName.endsWith('(Assigned)'));
+        const newPlanObj = {
+            id: existingIdx !== -1 ? savedPlans[existingIdx].id : ("plan_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+            planName,
+            date: tDate,
+            session: tSess,
+            title: tTitle || '',
+            savedAt: nowStr(),
+            updatedAt: nowStr(),
+            activeRoomNos,
+            matrixState: JSON.parse(JSON.stringify(matrixState)),
+            benchOrderMode: benchMode,
+            useShortSub,
+            useShortTch,
+            roomVisualData: clonedVisual
+        };
+
+        if (existingIdx !== -1) {
+            savedPlans[existingIdx] = newPlanObj;
+        } else {
+            const sameCnt = savedPlans.filter(p => p.date === tDate && p.session === tSess).length;
+            if (sameCnt >= 3) {
+                const lastSameIdx = savedPlans.map((p, idx) => (p.date === tDate && p.session === tSess) ? idx : -1).filter(i => i !== -1).pop();
+                if (lastSameIdx !== undefined) savedPlans[lastSameIdx] = newPlanObj;
+            } else {
+                savedPlans.unshift(newPlanObj);
+            }
+        }
+
+        appliedLabels.push(`${formatDisplayDate(tDate)} (${tSess})`);
+    });
+
+    setData(schoolDataKey('saved_seating'), savedPlans);
+    closeAssignOtherDaysModal();
+    logActivity(currentSchool.id, currentSchool.name, `இருக்கை அமைப்பு பிற நாட்களுக்கு Assign செய்யப்பட்டது: ${appliedLabels.join(', ')}`);
+    alert(`✅ கீழ்க்கண்ட தேர்வு நாட்களுக்கு இருக்கை அமைப்பு வெற்றிகரமாக Assign செய்யப்பட்டது:\n\n• ${appliedLabels.join('\n• ')}\n\n'7️⃣ சேமிக்கப்பட்ட இருக்கை அமைப்புகள்' பக்கத்தில் அவற்றைத் திறந்து பார்க்கலாம் / அச்சிடலாம்.`);
 }
 
 // ---------------------------------------------------------
@@ -825,8 +994,10 @@ function deleteSavedSeatingPlan(planId) {
 
 // ---------------------------------------------------------
 // GENERATE NOTICE BOARD, EXAM COMMITTEE & VISUAL SEATING MAPS
+// (WITH AUTO SINGLE-PAGE FIT FOR PRINT PAGE 1 & PAGE 2)
 // ---------------------------------------------------------
 function generateFinalOutputs() {
+    togglePrintTwoRoomsPerPage();
     updateSavedPlanIndicator(null);
     const examVal = document.getElementById('allocExamSelect').value;
     if (!examVal) return;
@@ -910,16 +1081,20 @@ function generateFinalOutputs() {
     const allQpKeys = Array.from(allQpKeysSet);
     const dispDate = formatDisplayDate(selDate);
 
+    // Calculate total table rows so Page 1 and Page 2 always fit on 1 A4 page each
+    const totalTableRows = summaryGroups.reduce((sum, g) => sum + g.items.length, 0);
+    const page1DensityCls = totalTableRows > 24 ? 'density-high' : (totalTableRows > 16 ? 'density-medium' : 'density-normal');
+
     let studentRowsHtml = summaryGroups.map(grp => {
         grandTotal += grp.roomTotal;
         return grp.items.map((it, idx) => `
             <tr>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black text-slate-950 bg-slate-100" style="font-size:48px; line-height:0.95; width:46px; min-width:46px; padding:1px 2px;">${grp.roomNo}</td>` : ''}
+                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black text-slate-950 bg-slate-100" style="font-size:44px; line-height:0.95; width:46px; min-width:46px; padding:1px 2px;">${grp.roomNo}</td>` : ''}
                 <td class="print-data-cell font-extrabold text-base">${it.classLabel}</td>
                 <td class="print-data-cell font-black text-base">${it.subject}</td>
                 <td class="print-data-cell font-bold text-base">${it.gender}</td>
-                <td class="print-roll-num font-black text-slate-950" style="font-size:18.5px; letter-spacing:0.3px;">${it.start}</td>
-                <td class="print-roll-num font-black text-slate-950" style="font-size:18.5px; letter-spacing:0.3px;">${it.end}</td>
+                <td class="print-roll-num font-black text-slate-950" style="font-size:18px; letter-spacing:0.3px;">${it.start}</td>
+                <td class="print-roll-num font-black text-slate-950" style="font-size:18px; letter-spacing:0.3px;">${it.end}</td>
                 <td class="print-data-cell font-black text-lg">${it.count}</td>
                 ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black text-slate-950 bg-slate-50" style="font-size:20px; width:50px; min-width:50px; padding:1px 2px;">${grp.roomTotal}</td>` : ''}
             </tr>
@@ -928,7 +1103,7 @@ function generateFinalOutputs() {
 
     let committeeRowsHtml = summaryGroups.map(grp => {
         const qpLines = Object.entries(grp.qpBreakdown)
-            .map(([k, v]) => `<div class="whitespace-nowrap"><span class="font-extrabold text-slate-900">${k}</span> = <span class="font-black text-blue-950 underline" style="font-size:1.06em;">${v}</span></div>`)
+            .map(([k, v]) => `<div class="whitespace-nowrap"><span class="font-extrabold text-slate-900">${k}</span> = <span class="font-black text-blue-950 underline" style="font-size:1.05em;">${v}</span></div>`)
             .join('');
         const qpWithRoomTotalHtml = `
             <table style="width:100%; border-collapse:collapse; border:none; margin:0; padding:0;">
@@ -937,7 +1112,7 @@ function generateFinalOutputs() {
                         ${qpLines}
                     </td>
                     <td style="border:none !important; padding:0 !important; text-align:right !important; vertical-align:middle !important; width:1%; white-space:nowrap; background:transparent !important;">
-                        <span style="display:inline-block; border:2.5px solid #000; padding:4px 9px; font-weight:900; font-size:20px; line-height:1; background:#fff; color:#000; text-align:center; min-width:46px;" title="அறை மொத்த வினாத்தாள்கள்">
+                        <span style="display:inline-block; border:2px solid #000; padding:3px 8px; font-weight:900; font-size:18px; line-height:1; background:#fff; color:#000; text-align:center; min-width:42px;" title="அறை மொத்த வினாத்தாள்கள்">
                             ${grp.roomTotal}
                         </span>
                     </td>
@@ -946,15 +1121,15 @@ function generateFinalOutputs() {
         `;
         return grp.items.map((it, idx) => `
             <tr>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black text-slate-950 bg-slate-100" style="font-size:48px; line-height:0.95; width:44px; min-width:44px; padding:1px 2px;">${grp.roomNo}</td>` : ''}
+                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black text-slate-950 bg-slate-100" style="font-size:44px; line-height:0.95; width:44px; min-width:44px; padding:1px 2px;">${grp.roomNo}</td>` : ''}
                 <td class="print-data-cell font-extrabold text-base">${it.classLabel}</td>
                 <td class="print-data-cell font-black text-base">${it.subject}</td>
                 <td class="print-data-cell font-bold text-base">${it.gender}</td>
-                <td class="print-roll-num font-black text-slate-950" style="font-size:18.5px; letter-spacing:0.3px;">${it.start}</td>
-                <td class="print-roll-num font-black text-slate-950" style="font-size:18.5px; letter-spacing:0.3px;">${it.end}</td>
+                <td class="print-roll-num font-black text-slate-950" style="font-size:18px; letter-spacing:0.3px;">${it.start}</td>
+                <td class="print-roll-num font-black text-slate-950" style="font-size:18px; letter-spacing:0.3px;">${it.end}</td>
                 <td class="print-data-cell font-black text-lg">${it.count}</td>
                 ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black text-slate-950 bg-slate-50" style="font-size:20px; width:50px; min-width:50px; padding:1px 2px;">${grp.roomTotal}</td>` : ''}
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-qp-box" style="text-align:left; background-color:#f8fafc; font-size:14.5px; line-height:1.18; padding:2px 6px;">${qpWithRoomTotalHtml}</td>` : ''}
+                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-qp-box" style="text-align:left; background-color:#f8fafc; font-size:14px; line-height:1.15; padding:2px 6px;">${qpWithRoomTotalHtml}</td>` : ''}
             </tr>
         `).join('');
     }).join('');
@@ -973,7 +1148,7 @@ function generateFinalOutputs() {
     const includeQpSummary = document.getElementById('includeQpSummaryPrint') ? document.getElementById('includeQpSummaryPrint').checked : false;
     const qpSummaryTableHtml = allQpKeys.length > 0 ? `
         <div id="qpSummaryPrintWrapper" class="${includeQpSummary ? '' : 'hidden'}">
-            <h3 class="font-bold text-sm mt-3 mb-1">📦 அறை வாரியான & மொத்த வினாத்தாள் தொகுப்பு (Question Paper Packing Summary - Subject & Medium Wise)</h3>
+            <h3 class="font-bold text-xs mt-2 mb-1">📦 அறை வாரியான & மொத்த வினாத்தாள் தொகுப்பு (Question Paper Packing Summary)</h3>
             <table class="official-tbl">
                 <thead>
                     <tr>
@@ -997,10 +1172,13 @@ function generateFinalOutputs() {
     let subLegendHtml = '';
     if (useShortSub && usedSubjectsMap.size > 0) {
         const pairs = Array.from(usedSubjectsMap.entries()).map(([code, full]) => `<b>${code}</b> = ${full}`);
-        subLegendHtml = `<div class="mt-3 p-2 bg-slate-50 border border-slate-400 text-xs"><b>பாடக் குறியீடுகள் (Subject Abbreviations):</b> ${pairs.join(' &nbsp;|&nbsp; ')}</div>`;
+        subLegendHtml = `<div class="mt-1.5 p-1.5 bg-slate-50 border border-slate-400 text-[11px]"><b>பாடக் குறியீடுகள் (Subject Abbreviations):</b> ${pairs.join(' &nbsp;|&nbsp; ')}</div>`;
     }
 
     const duties = getData(schoolDataKey('duty'), []).filter(d => d.date === selDate && d.session === selSess);
+    const page2TotalRows = totalTableRows + (duties.length > 0 ? duties.length + 2 : 0) + (includeQpSummary ? summaryGroups.length + 2 : 0);
+    const page2DensityCls = page2TotalRows > 22 ? 'density-high' : (page2TotalRows > 14 ? 'density-medium' : 'density-normal');
+
     let dutyHtml = '';
     if (duties.length > 0) {
         const usedTeachersMap = new Map();
@@ -1010,11 +1188,11 @@ function generateFinalOutputs() {
         let tchLegendHtml = '';
         if (useShortTch && usedTeachersMap.size > 0) {
             const tPairs = Array.from(usedTeachersMap.entries()).map(([code, full]) => `<b>${code}</b> = ${full}`);
-            tchLegendHtml = `<div class="mt-2 p-2 bg-slate-50 border border-slate-400 text-xs"><b>ஆசிரியர் குறியீடுகள் (Teacher Abbreviations):</b> ${tPairs.join(' &nbsp;|&nbsp; ')}</div>`;
+            tchLegendHtml = `<div class="mt-1 p-1.5 bg-slate-50 border border-slate-400 text-[11px]"><b>ஆசிரியர் குறியீடுகள் (Teacher Abbreviations):</b> ${tPairs.join(' &nbsp;|&nbsp; ')}</div>`;
         }
 
         dutyHtml = `
-            <h3 class="font-bold text-sm mt-5 mb-2">🧑‍🏫 அறை கண்காணிப்பாளர் பணி ஒதுக்கீடு (Invigilator Duty List)</h3>
+            <h3 class="font-bold text-xs mt-2.5 mb-1">🧑‍🏫 அறை கண்காணிப்பாளர் பணி ஒதுக்கீடு (Invigilator Duty List)</h3>
             <table class="official-tbl">
                 <thead>
                     <tr><th>Room No</th><th>ஆசிரியர் (Invigilator)</th><th>பணி (Role)</th><th>கையொப்பம் (Signature)</th></tr>
@@ -1031,18 +1209,18 @@ function generateFinalOutputs() {
     }
 
     const examBannerHtml = `
-        <div class="border-b-2 border-black pb-1 mb-1.5">
-            <h2 class="text-center text-lg md:text-xl font-extrabold uppercase leading-tight">${currentSchool.name}</h2>
-            <div style="display:grid; grid-template-columns: 1fr auto 1fr; align-items:center;" class="mt-0.5 text-sm md:text-base font-extrabold text-slate-950">
+        <div class="border-b-2 border-black pb-1 mb-1">
+            <h2 class="text-center text-base md:text-lg font-extrabold uppercase leading-tight">${currentSchool.name}</h2>
+            <div style="display:grid; grid-template-columns: 1fr auto 1fr; align-items:center;" class="mt-0.5 text-xs md:text-sm font-extrabold text-slate-950">
                 <div class="text-left">தேதி : <span class="font-black">${dispDate}</span></div>
-                <div class="text-center px-2 font-black text-base md:text-lg">${selTitle}</div>
+                <div class="text-center px-2 font-black text-sm md:text-base">${selTitle}</div>
                 <div class="text-right">வேளை : <span class="font-black">${selSess}</span></div>
             </div>
         </div>
     `;
 
     document.getElementById('printableNoticeBoard').innerHTML = `
-        <div class="print-compact-card pb-2 mb-2">
+        <div class="print-sheet-page print-compact-card ${page1DensityCls} pb-2 mb-2">
             ${examBannerHtml}
             <table class="official-tbl">
                 <thead>
@@ -1060,16 +1238,16 @@ function generateFinalOutputs() {
                 <tbody>
                     ${studentRowsHtml}
                     <tr class="bg-slate-100 font-black">
-                        <td colspan="6" style="text-align:right; font-size:14px;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
-                        <td class="print-data-cell text-lg">${grandTotal}</td>
-                        <td class="print-room-total text-xl">${grandTotal}</td>
+                        <td colspan="6" style="text-align:right; font-size:13px;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
+                        <td class="print-data-cell text-base">${grandTotal}</td>
+                        <td class="print-room-total text-lg">${grandTotal}</td>
                     </tr>
                 </tbody>
             </table>
             ${subLegendHtml}
         </div>
 
-        <div class="page-break print-compact-card pt-0.5">
+        <div class="print-sheet-page page-break print-compact-card ${page2DensityCls} pt-0.5">
             ${examBannerHtml}
             <table class="official-tbl">
                 <thead>
@@ -1088,10 +1266,10 @@ function generateFinalOutputs() {
                 <tbody>
                     ${committeeRowsHtml}
                     <tr class="bg-slate-100 font-black">
-                        <td colspan="6" style="text-align:right; font-size:14px;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
-                        <td class="print-data-cell text-lg">${grandTotal}</td>
-                        <td class="print-room-total text-xl">${grandTotal}</td>
-                        <td class="bg-blue-50 font-black text-base">மொத்தம்: ${grandTotal}</td>
+                        <td colspan="6" style="text-align:right; font-size:13px;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
+                        <td class="print-data-cell text-base">${grandTotal}</td>
+                        <td class="print-room-total text-lg">${grandTotal}</td>
+                        <td class="bg-blue-50 font-black text-sm">மொத்தம்: ${grandTotal}</td>
                     </tr>
                 </tbody>
             </table>
@@ -1354,7 +1532,7 @@ function buildSingleRoomHtml(rNo) {
                 <div class="flex items-center justify-between gap-2">
                     <div class="bw-print-box bg-slate-900 text-white px-4 py-1 rounded border-2 border-black text-center shrink-0">
                         <div class="text-[9px] uppercase font-bold leading-none">ROOM NO</div>
-                        <div style="font-size:48px; line-height:0.95;" class="font-black">${rm.roomNo}</div>
+                        <div style="font-size:44px; line-height:0.95;" class="font-black">${rm.roomNo}</div>
                     </div>
                     <div class="flex-1 text-center">
                         <h3 class="font-extrabold text-base md:text-lg leading-tight uppercase">${currentSchool.name}</h3>
