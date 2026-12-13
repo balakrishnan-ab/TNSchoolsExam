@@ -1221,14 +1221,14 @@ function generateFinalOutputs() {
             ${examBannerHtml}
             <table class="official-tbl">
                 <colgroup>
-                    <col style="width: 46px;">
+                    <col style="width: 48px;">
                     <col style="width: 125px;">
                     <col style="width: 56px;">
                     <col style="width: 62px;">
                     <col style="width: 78px;">
                     <col style="width: 78px;">
                     <col style="width: 52px;">
-                    <col style="width: 64px;">
+                    <col style="width: 66px;">
                 </colgroup>
                 <thead>
                     <tr>
@@ -1258,14 +1258,14 @@ function generateFinalOutputs() {
             ${examBannerHtml}
             <table class="official-tbl">
                 <colgroup>
-                    <col style="width: 44px;">
+                    <col style="width: 46px;">
                     <col style="width: 112px;">
                     <col style="width: 52px;">
                     <col style="width: 58px;">
                     <col style="width: 72px;">
                     <col style="width: 72px;">
                     <col style="width: 48px;">
-                    <col style="width: 58px;">
+                    <col style="width: 60px;">
                     <col style="width: 195px;">
                 </colgroup>
                 <thead>
@@ -1677,77 +1677,167 @@ function downloadCSV() {
 }
 
 // =========================================================================
-// EXCEL-LIKE DRAG & PIXEL COLUMN RESIZER (NO %) FOR PAGE 1 & PAGE 2
+// EXCEL RESIZE + COLUMN-WISE FONT SIZE + DEFAULT FIT WIDTH & FIT HEIGHT
+// + AUTO FONT SCALING BY COLUMN WIDTH
 // =========================================================================
-const DEFAULT_EXCEL_PRINT_CFG = {
-    roomFontSize: 32,
-    p1: { room: 46, cls: 125, sub: 56, gender: 62, start: 78, end: 78, cnt: 52, roomTot: 64 },
-    p2: { room: 44, cls: 112, sub: 52, gender: 58, start: 72, end: 72, cnt: 48, roomTot: 58, qp: 195 }
+const P1_KEYS = ['room', 'cls', 'sub', 'gender', 'start', 'end', 'cnt', 'roomTot'];
+const P2_KEYS = ['room', 'cls', 'sub', 'gender', 'start', 'end', 'cnt', 'roomTot', 'qp'];
+
+const DEFAULT_PRINT_MASTER_CFG = {
+    autoFitWidth: true,      // கொடாநிலையாக அகலம் Fit-to-Page
+    autoFitHeight: true,     // கொடாநிலையாக உயரம் Fit-to-Page
+    scaleFontWithWidth: true, // அகலத்திற்கு ஏற்ப எழுத்தின் அளவு மாறும்
+    p1Width: { room: 48, cls: 125, sub: 56, gender: 62, start: 78, end: 78, cnt: 52, roomTot: 66 },
+    p2Width: { room: 46, cls: 112, sub: 52, gender: 58, start: 72, end: 72, cnt: 48, roomTot: 60, qp: 195 },
+    p1Font: { room: 28, cls: 14, sub: 14, gender: 14, start: 15, end: 15, cnt: 15, roomTot: 17 },
+    p2Font: { room: 28, cls: 14, sub: 14, gender: 14, start: 15, end: 15, cnt: 15, roomTot: 17, qp: 13 }
 };
 
-const P1_COL_KEYS = ['room', 'cls', 'sub', 'gender', 'start', 'end', 'cnt', 'roomTot'];
-const P2_COL_KEYS = ['room', 'cls', 'sub', 'gender', 'start', 'end', 'cnt', 'roomTot', 'qp'];
-
-function getExcelPrintStorageKey() {
+function getPrintMasterStorageKey() {
     const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
-    return `esp_excel_print_px_${schoolId}`;
+    return `esp_print_master_v2_${schoolId}`;
 }
 
-function getExcelPrintConfig() {
+function getPrintMasterConfig() {
     try {
-        const raw = JSON.parse(localStorage.getItem(getExcelPrintStorageKey()) || 'null') || {};
+        const raw = JSON.parse(localStorage.getItem(getPrintMasterStorageKey()) || 'null') || {};
         return {
-            roomFontSize: Number(raw.roomFontSize) || DEFAULT_EXCEL_PRINT_CFG.roomFontSize,
-            p1: { ...DEFAULT_EXCEL_PRINT_CFG.p1, ...(raw.p1 || {}) },
-            p2: { ...DEFAULT_EXCEL_PRINT_CFG.p2, ...(raw.p2 || {}) }
+            autoFitWidth: raw.autoFitWidth !== undefined ? Boolean(raw.autoFitWidth) : DEFAULT_PRINT_MASTER_CFG.autoFitWidth,
+            autoFitHeight: raw.autoFitHeight !== undefined ? Boolean(raw.autoFitHeight) : DEFAULT_PRINT_MASTER_CFG.autoFitHeight,
+            scaleFontWithWidth: raw.scaleFontWithWidth !== undefined ? Boolean(raw.scaleFontWithWidth) : DEFAULT_PRINT_MASTER_CFG.scaleFontWithWidth,
+            p1Width: { ...DEFAULT_PRINT_MASTER_CFG.p1Width, ...(raw.p1Width || {}) },
+            p2Width: { ...DEFAULT_PRINT_MASTER_CFG.p2Width, ...(raw.p2Width || {}) },
+            p1Font: { ...DEFAULT_PRINT_MASTER_CFG.p1Font, ...(raw.p1Font || {}) },
+            p2Font: { ...DEFAULT_PRINT_MASTER_CFG.p2Font, ...(raw.p2Font || {}) }
         };
     } catch (e) {
         return {
-            roomFontSize: DEFAULT_EXCEL_PRINT_CFG.roomFontSize,
-            p1: { ...DEFAULT_EXCEL_PRINT_CFG.p1 },
-            p2: { ...DEFAULT_EXCEL_PRINT_CFG.p2 }
+            ...DEFAULT_PRINT_MASTER_CFG,
+            p1Width: { ...DEFAULT_PRINT_MASTER_CFG.p1Width },
+            p2Width: { ...DEFAULT_PRINT_MASTER_CFG.p2Width },
+            p1Font: { ...DEFAULT_PRINT_MASTER_CFG.p1Font },
+            p2Font: { ...DEFAULT_PRINT_MASTER_CFG.p2Font }
         };
     }
 }
 
-function saveExcelPrintConfig(cfg) {
-    localStorage.setItem(getExcelPrintStorageKey(), JSON.stringify(cfg));
+function savePrintMasterConfig(cfg) {
+    localStorage.setItem(getPrintMasterStorageKey(), JSON.stringify(cfg));
 }
 
-function applyExcelPrintConfigToDOM() {
-    const cfg = getExcelPrintConfig();
+function computeEffectiveColFontSize(baseFontPx, currentWidthPx, defaultWidthPx, scaleWithWidth) {
+    const base = Math.max(9, Number(baseFontPx) || 14);
+    if (!scaleWithWidth) return base;
+    const defW = Math.max(24, Number(defaultWidthPx) || 60);
+    const curW = Math.max(24, Number(currentWidthPx) || defW);
+    const ratio = curW / defW;
+    // Smooth proportional scaling clamped between 0.75x and 1.65x
+    const clampedRatio = Math.max(0.75, Math.min(1.65, ratio));
+    return Math.max(9, Math.min(48, Math.round(base * clampedRatio * 10) / 10));
+}
+
+function applyColumnStylesToSheet(sheet, sIdx, cfg) {
+    const tbl = sheet.querySelector('table.official-tbl');
+    if (!tbl) return;
+
+    const keys = sIdx === 0 ? P1_KEYS : P2_KEYS;
+    const widthObj = sIdx === 0 ? cfg.p1Width : cfg.p2Width;
+    const defWidthObj = sIdx === 0 ? DEFAULT_PRINT_MASTER_CFG.p1Width : DEFAULT_PRINT_MASTER_CFG.p2Width;
+    const fontObj = sIdx === 0 ? cfg.p1Font : cfg.p2Font;
+
+    const cols = tbl.querySelectorAll('colgroup col');
+    let totalPx = 0;
+    const colFontMap = {};
+
+    keys.forEach((k, idx) => {
+        const px = Math.max(28, Number(widthObj[k]) || 60);
+        totalPx += px;
+        if (cols[idx]) {
+            cols[idx].style.width = `${px}px`;
+        }
+        colFontMap[k] = computeEffectiveColFontSize(fontObj[k], px, defWidthObj[k], cfg.scaleFontWithWidth);
+    });
+
+    tbl.style.width = `${totalPx}px`;
+    tbl.style.maxWidth = '100%';
+    tbl.style.tableLayout = 'fixed';
+
+    // Apply column-wise font sizes across body rows (respecting rowspans like Room & Room Total)
+    const tbodyRows = Array.from(tbl.querySelectorAll('tbody tr'));
+    const activeSpans = []; // tracks { remainingRows, colKey }
+
+    tbodyRows.forEach(tr => {
+        // Skip grand total footer row
+        if (tr.classList.contains('bg-slate-100')) {
+            Array.from(tr.cells).forEach(td => {
+                if (td.classList.contains('print-room-total')) {
+                    td.style.fontSize = `${colFontMap.roomTot || 17}px`;
+                } else if (td.classList.contains('print-data-cell')) {
+                    td.style.fontSize = `${colFontMap.cnt || 15}px`;
+                }
+            });
+            return;
+        }
+
+        let visualColIdx = 0;
+        let spanPointer = 0;
+
+        // Advance past any active rowspan cells at the start of this row
+        while (spanPointer < activeSpans.length && activeSpans[spanPointer].remainingRows > 0) {
+            activeSpans[spanPointer].remainingRows--;
+            visualColIdx++;
+            spanPointer++;
+        }
+
+        Array.from(tr.cells).forEach(td => {
+            while (spanPointer < activeSpans.length && activeSpans[spanPointer].remainingRows > 0) {
+                activeSpans[spanPointer].remainingRows--;
+                visualColIdx++;
+                spanPointer++;
+            }
+
+            const key = keys[visualColIdx];
+            if (key && colFontMap[key]) {
+                td.style.fontSize = `${colFontMap[key]}px`;
+                td.style.fontWeight = '900';
+            }
+
+            const rs = parseInt(td.getAttribute('rowspan') || '1', 10);
+            if (rs > 1 && key) {
+                activeSpans.push({ remainingRows: rs - 1, colKey: key });
+            }
+            visualColIdx++;
+        });
+    });
+
+    attachExcelDragHandlesToTable(tbl, sIdx);
+}
+
+function applyPrintMasterConfigToDOM() {
+    const cfg = getPrintMasterConfig();
     const noticeBoard = document.getElementById('printableNoticeBoard');
     if (!noticeBoard) return;
 
     const sheets = noticeBoard.querySelectorAll('.print-sheet-page');
     sheets.forEach((sheet, sIdx) => {
-        const tbl = sheet.querySelector('table.official-tbl');
-        if (!tbl) return;
+        applyColumnStylesToSheet(sheet, sIdx, cfg);
 
-        sheet.querySelectorAll('.print-room-no').forEach(td => {
-            td.style.fontSize = `${cfg.roomFontSize}px`;
-            td.style.lineHeight = '1';
-            td.style.fontWeight = '900';
-        });
+        // Default Fit-to-Page (Width & Height) independent controls
+        if (cfg.autoFitWidth) {
+            sheet.style.width = '100%';
+            sheet.style.maxWidth = '100%';
+        } else {
+            sheet.style.width = 'auto';
+            sheet.style.maxWidth = 'none';
+        }
 
-        const keys = sIdx === 0 ? P1_COL_KEYS : P2_COL_KEYS;
-        const pageWidths = sIdx === 0 ? cfg.p1 : cfg.p2;
-        const cols = tbl.querySelectorAll('colgroup col');
-
-        let totalPx = 0;
-        keys.forEach((k, idx) => {
-            const px = Math.max(28, Number(pageWidths[k]) || 60);
-            totalPx += px;
-            if (cols[idx]) {
-                cols[idx].style.width = `${px}px`;
-            }
-        });
-
-        tbl.style.width = `${totalPx}px`;
-        tbl.style.maxWidth = '100%';
-        tbl.style.tableLayout = 'fixed';
-
-        attachExcelDragHandlesToTable(tbl, sIdx);
+        if (cfg.autoFitHeight) {
+            sheet.style.maxHeight = '278mm';
+            sheet.style.overflow = 'hidden';
+        } else {
+            sheet.style.maxHeight = 'none';
+            sheet.style.overflow = 'visible';
+        }
     });
 }
 
@@ -1755,7 +1845,7 @@ function attachExcelDragHandlesToTable(tbl, pageIdx) {
     const thRow = tbl.querySelector('thead tr');
     if (!thRow) return;
 
-    const keys = pageIdx === 0 ? P1_COL_KEYS : P2_COL_KEYS;
+    const keys = pageIdx === 0 ? P1_KEYS : P2_KEYS;
     const ths = Array.from(thRow.cells);
 
     ths.forEach((th, colIdx) => {
@@ -1791,23 +1881,18 @@ function attachExcelDragHandlesToTable(tbl, pageIdx) {
             e.preventDefault();
             e.stopPropagation();
 
-            const cfg = getExcelPrintConfig();
-            const targetObj = pageIdx === 0 ? cfg.p1 : cfg.p2;
+            const cfg = getPrintMasterConfig();
+            const widthObj = pageIdx === 0 ? cfg.p1Width : cfg.p2Width;
             const startX = e.clientX;
-            const startWidth = Number(targetObj[key]) || th.getBoundingClientRect().width || 60;
-            const colEl = tbl.querySelectorAll('colgroup col')[colIdx];
+            const startWidth = Number(widthObj[key]) || th.getBoundingClientRect().width || 60;
 
             document.body.style.cursor = 'col-resize';
             document.body.style.userSelect = 'none';
 
             function onMouseMove(ev) {
                 const delta = ev.clientX - startX;
-                const nextWidth = Math.max(28, Math.round(startWidth + delta));
-                targetObj[key] = nextWidth;
-                if (colEl) colEl.style.width = `${nextWidth}px`;
-
-                const sumPx = keys.reduce((acc, k) => acc + Math.max(28, Number(targetObj[k]) || 60), 0);
-                tbl.style.width = `${sumPx}px`;
+                widthObj[key] = Math.max(28, Math.round(startWidth + delta));
+                applyPrintMasterConfigToDOM();
             }
 
             function onMouseUp() {
@@ -1815,7 +1900,7 @@ function attachExcelDragHandlesToTable(tbl, pageIdx) {
                 document.removeEventListener('mouseup', onMouseUp);
                 document.body.style.cursor = '';
                 document.body.style.userSelect = '';
-                saveExcelPrintConfig(cfg);
+                savePrintMasterConfig(cfg);
             }
 
             document.addEventListener('mousemove', onMouseMove);
@@ -1827,7 +1912,7 @@ function attachExcelDragHandlesToTable(tbl, pageIdx) {
 }
 
 function openManualColWidthModal() {
-    const cfg = getExcelPrintConfig();
+    const cfg = getPrintMasterConfig();
     let modal = document.getElementById('manualColWidthModal');
     if (!modal) {
         modal = document.createElement('div');
@@ -1836,71 +1921,54 @@ function openManualColWidthModal() {
         document.body.appendChild(modal);
     }
 
-    const p1Fields = [
-        { id: 'px_p1_room', label: 'Room', val: cfg.p1.room },
-        { id: 'px_p1_cls', label: 'Class', val: cfg.p1.cls },
-        { id: 'px_p1_sub', label: 'Sub', val: cfg.p1.sub },
-        { id: 'px_p1_gender', label: 'Gender', val: cfg.p1.gender },
-        { id: 'px_p1_start', label: 'Start', val: cfg.p1.start },
-        { id: 'px_p1_end', label: 'End', val: cfg.p1.end },
-        { id: 'px_p1_cnt', label: 'Cnt', val: cfg.p1.cnt },
-        { id: 'px_p1_roomTot', label: 'Room Tot', val: cfg.p1.roomTot }
-    ];
-
-    const p2Fields = [
-        { id: 'px_p2_room', label: 'Room', val: cfg.p2.room },
-        { id: 'px_p2_cls', label: 'Class', val: cfg.p2.cls },
-        { id: 'px_p2_sub', label: 'Sub', val: cfg.p2.sub },
-        { id: 'px_p2_gender', label: 'Gender', val: cfg.p2.gender },
-        { id: 'px_p2_start', label: 'Start', val: cfg.p2.start },
-        { id: 'px_p2_end', label: 'End', val: cfg.p2.end },
-        { id: 'px_p2_cnt', label: 'Cnt', val: cfg.p2.cnt },
-        { id: 'px_p2_roomTot', label: 'Room Tot', val: cfg.p2.roomTot },
-        { id: 'px_p2_qp', label: 'QP Count', val: cfg.p2.qp }
-    ];
+    const renderPageBlock = (prefix, titleText, keysList, wObj, fObj) => `
+        <div class="border border-slate-300 rounded-xl p-3 bg-slate-50 space-y-2">
+            <div class="text-xs font-black text-blue-950">${titleText}</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-xs">
+                ${keysList.map(k => `
+                    <div class="bg-white p-2 rounded border border-slate-200 space-y-1">
+                        <div class="font-black text-slate-900 uppercase">${k}</div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-500">அகலம் (px)</label>
+                            <input type="number" step="1" min="28" max="500" id="${prefix}_w_${k}" value="${wObj[k]}" class="w-full border rounded px-1.5 py-0.5 font-extrabold text-slate-950">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-blue-700">எழுத்து (px)</label>
+                            <input type="number" step="0.5" min="9" max="48" id="${prefix}_f_${k}" value="${fObj[k]}" class="w-full border border-blue-200 rounded px-1.5 py-0.5 font-extrabold text-blue-950">
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
 
     modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full p-5 space-y-4 border-2 border-blue-900 text-slate-800 max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-5 space-y-4 border-2 border-blue-900 text-slate-800 max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
-                <h3 class="text-base font-extrabold text-blue-950">📏 எக்செல் நெடுவரிசை அகலம் & அறை எண் அளவு</h3>
+                <h3 class="text-base font-extrabold text-blue-950">📏 நெடுவரிசை அகலம் & எழுத்து அளவு (Page 1 & Page 2)</h3>
                 <button onclick="closeManualColWidthModal()" class="text-slate-500 hover:text-red-600 font-bold">✖</button>
             </div>
 
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-2.5 text-xs text-blue-950 font-semibold">
-                💡 அட்டவணையின் தலைப்புகளில் உள்ள நெடுவரிசை ஓரங்களை நேரடியாகப் பிடித்து இழுத்தும் (Drag) மாற்றலாம் அல்லது கீழே எண்ணாக (px) உள்ளிடலாம்.
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 flex flex-wrap items-center gap-4 text-xs font-bold text-slate-900">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-blue-300">
+                    <input type="checkbox" id="cfg_fit_width" ${cfg.autoFitWidth ? 'checked' : ''} class="w-4 h-4 accent-blue-700">
+                    ↔️ Fit to Page (அகலம்)
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-emerald-300">
+                    <input type="checkbox" id="cfg_fit_height" ${cfg.autoFitHeight ? 'checked' : ''} class="w-4 h-4 accent-emerald-700">
+                    ↕️ Fit to Page (உயரம்)
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white px-3 py-1.5 rounded-lg border border-amber-400">
+                    <input type="checkbox" id="cfg_scale_font" ${cfg.scaleFontWithWidth ? 'checked' : ''} class="w-4 h-4 accent-amber-600">
+                    🔤 அகலத்திற்கு ஏற்ப எழுத்து அளவு மாறும்
+                </label>
             </div>
 
-            <div class="bg-amber-50 border border-amber-300 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <label for="px_room_font" class="font-extrabold text-slate-900">🔢 அறை எண் எழுத்து அளவு (Room No - px):</label>
-                <input type="number" min="18" max="64" step="1" id="px_room_font" value="${cfg.roomFontSize}" class="w-24 border-2 border-amber-500 rounded px-2 py-1 font-black text-center text-sm bg-white">
-            </div>
-
-            <div class="space-y-2">
-                <div class="text-xs font-extrabold text-blue-900">📄 முதல் பக்கம் (Page 1 - px):</div>
-                <div class="grid grid-cols-4 gap-2 text-xs">
-                    ${p1Fields.map(f => `
-                        <div class="bg-slate-50 p-1.5 rounded border">
-                            <label for="${f.id}" class="block font-bold text-slate-700 mb-0.5">${f.label}</label>
-                            <input type="number" step="1" min="28" max="400" id="${f.id}" value="${f.val}" class="w-full border rounded px-1.5 py-1 font-extrabold bg-white">
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
-
-            <div class="space-y-2">
-                <div class="text-xs font-extrabold text-indigo-900">📄 இரண்டாம் பக்கம் (Page 2 - px):</div>
-                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 text-xs">
-                    ${p2Fields.map(f => `
-                        <div class="bg-slate-50 p-1.5 rounded border">
-                            <label for="${f.id}" class="block font-bold text-slate-700 mb-0.5">${f.label}</label>
-                            <input type="number" step="1" min="28" max="500" id="${f.id}" value="${f.val}" class="w-full border rounded px-1.5 py-1 font-extrabold bg-white">
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
+            ${renderPageBlock('p1', '📄 முதல் பக்கம் (Page 1 - Notice Board)', P1_KEYS, cfg.p1Width, cfg.p1Font)}
+            ${renderPageBlock('p2', '📄 இரண்டாம் பக்கம் (Page 2 - QP & Committee)', P2_KEYS, cfg.p2Width, cfg.p2Font)}
 
             <div class="flex justify-between items-center pt-2 border-t gap-2">
-                <button type="button" onclick="resetManualColWidths()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-lg text-xs">🔃 இயல்பு நிலை</button>
+                <button type="button" onclick="resetManualColWidths()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-lg text-xs">🔃 இயல்பு நிலை (Default Fit)</button>
                 <div class="flex gap-2">
                     <button type="button" onclick="closeManualColWidthModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg text-xs">ரத்து</button>
                     <button type="button" onclick="saveManualColWidths()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-1.5 rounded-lg text-xs shadow">✅ அப்ளை செய்</button>
@@ -1918,47 +1986,46 @@ function closeManualColWidthModal() {
 
 function saveManualColWidths() {
     const readPx = (id, fallback) => {
-        const v = parseInt(document.getElementById(id)?.value, 10);
-        return (!isNaN(v) && v >= 20) ? v : fallback;
+        const v = parseFloat(document.getElementById(id)?.value);
+        return (!isNaN(v) && v > 0) ? v : fallback;
     };
+
+    const p1Width = {};
+    const p1Font = {};
+    P1_KEYS.forEach(k => {
+        p1Width[k] = readPx(`p1_w_${k}`, DEFAULT_PRINT_MASTER_CFG.p1Width[k]);
+        p1Font[k] = readPx(`p1_f_${k}`, DEFAULT_PRINT_MASTER_CFG.p1Font[k]);
+    });
+
+    const p2Width = {};
+    const p2Font = {};
+    P2_KEYS.forEach(k => {
+        p2Width[k] = readPx(`p2_w_${k}`, DEFAULT_PRINT_MASTER_CFG.p2Width[k]);
+        p2Font[k] = readPx(`p2_f_${k}`, DEFAULT_PRINT_MASTER_CFG.p2Font[k]);
+    });
 
     const updated = {
-        roomFontSize: readPx('px_room_font', DEFAULT_EXCEL_PRINT_CFG.roomFontSize),
-        p1: {
-            room: readPx('px_p1_room', DEFAULT_EXCEL_PRINT_CFG.p1.room),
-            cls: readPx('px_p1_cls', DEFAULT_EXCEL_PRINT_CFG.p1.cls),
-            sub: readPx('px_p1_sub', DEFAULT_EXCEL_PRINT_CFG.p1.sub),
-            gender: readPx('px_p1_gender', DEFAULT_EXCEL_PRINT_CFG.p1.gender),
-            start: readPx('px_p1_start', DEFAULT_EXCEL_PRINT_CFG.p1.start),
-            end: readPx('px_p1_end', DEFAULT_EXCEL_PRINT_CFG.p1.end),
-            cnt: readPx('px_p1_cnt', DEFAULT_EXCEL_PRINT_CFG.p1.cnt),
-            roomTot: readPx('px_p1_roomTot', DEFAULT_EXCEL_PRINT_CFG.p1.roomTot)
-        },
-        p2: {
-            room: readPx('px_p2_room', DEFAULT_EXCEL_PRINT_CFG.p2.room),
-            cls: readPx('px_p2_cls', DEFAULT_EXCEL_PRINT_CFG.p2.cls),
-            sub: readPx('px_p2_sub', DEFAULT_EXCEL_PRINT_CFG.p2.sub),
-            gender: readPx('px_p2_gender', DEFAULT_EXCEL_PRINT_CFG.p2.gender),
-            start: readPx('px_p2_start', DEFAULT_EXCEL_PRINT_CFG.p2.start),
-            end: readPx('px_p2_end', DEFAULT_EXCEL_PRINT_CFG.p2.end),
-            cnt: readPx('px_p2_cnt', DEFAULT_EXCEL_PRINT_CFG.p2.cnt),
-            roomTot: readPx('px_p2_roomTot', DEFAULT_EXCEL_PRINT_CFG.p2.roomTot),
-            qp: readPx('px_p2_qp', DEFAULT_EXCEL_PRINT_CFG.p2.qp)
-        }
+        autoFitWidth: Boolean(document.getElementById('cfg_fit_width')?.checked),
+        autoFitHeight: Boolean(document.getElementById('cfg_fit_height')?.checked),
+        scaleFontWithWidth: Boolean(document.getElementById('cfg_scale_font')?.checked),
+        p1Width,
+        p2Width,
+        p1Font,
+        p2Font
     };
 
-    saveExcelPrintConfig(updated);
-    applyExcelPrintConfigToDOM();
+    savePrintMasterConfig(updated);
+    applyPrintMasterConfigToDOM();
     closeManualColWidthModal();
 }
 
 function resetManualColWidths() {
-    localStorage.removeItem(getExcelPrintStorageKey());
-    applyExcelPrintConfigToDOM();
+    localStorage.removeItem(getPrintMasterStorageKey());
+    applyPrintMasterConfigToDOM();
     closeManualColWidthModal();
 }
 
-(function attachExcelPrintHook() {
+(function attachPrintMasterHook() {
     function injectButton() {
         const outArea = document.getElementById('generatedOutputArea');
         if (!outArea || document.getElementById('btnManualColWidth')) return;
@@ -1970,22 +2037,22 @@ function resetManualColWidths() {
         btn.type = 'button';
         btn.onclick = openManualColWidthModal;
         btn.className = 'bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow';
-        btn.textContent = '📏 அகலம் மாற்று';
+        btn.textContent = '📏 அகலம் & எழுத்து';
         btnRow.appendChild(btn);
     }
 
-    if (typeof window.generateFinalOutputs === 'function' && !window._origGenerateFinalOutputsExcel) {
-        window._origGenerateFinalOutputsExcel = window.generateFinalOutputs;
+    if (typeof window.generateFinalOutputs === 'function' && !window._origGenerateFinalOutputsMaster) {
+        window._origGenerateFinalOutputsMaster = window.generateFinalOutputs;
         window.generateFinalOutputs = function (...args) {
-            const res = window._origGenerateFinalOutputsExcel.apply(this, args);
+            const res = window._origGenerateFinalOutputsMaster.apply(this, args);
             injectButton();
-            applyExcelPrintConfigToDOM();
+            applyPrintMasterConfigToDOM();
             return res;
         };
     }
 
     setTimeout(() => {
         injectButton();
-        applyExcelPrintConfigToDOM();
+        applyPrintMasterConfigToDOM();
     }, 300);
 })();
