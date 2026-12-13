@@ -1675,3 +1675,180 @@ function downloadCSV() {
     link.download = "Exam_Room_Allocation.csv";
     link.click();
 }
+// =========================================================================
+// MANUAL COLUMN WIDTH ADJUSTER FOR PRINT NOTICE BOARD (#printableNoticeBoard)
+// =========================================================================
+const DEFAULT_PRINT_COL_WIDTHS = {
+    room: 6,
+    cls: 15.5,
+    sub: 7.5,
+    gender: 8,
+    start: 10.5,
+    end: 10.5,
+    cnt: 7,
+    roomTot: 8.5,
+    qp: 26.5
+};
+
+function getPrintColWidthStorageKey() {
+    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
+    return `esp_print_col_widths_${schoolId}`;
+}
+
+function getManualPrintColWidths() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(getPrintColWidthStorageKey()) || 'null');
+        return { ...DEFAULT_PRINT_COL_WIDTHS, ...(saved || {}) };
+    } catch (e) {
+        return { ...DEFAULT_PRINT_COL_WIDTHS };
+    }
+}
+
+function applyManualPrintColWidthsToDOM() {
+    const w = getManualPrintColWidths();
+    const noticeBoard = document.getElementById('printableNoticeBoard');
+    if (!noticeBoard) return;
+
+    const tables = noticeBoard.querySelectorAll('.print-sheet-page table.official-tbl');
+    tables.forEach((tbl, tIdx) => {
+        const cols = tbl.querySelectorAll('colgroup col');
+        if (cols.length === 8) {
+            // Page 1 (8 columns)
+            cols[0].style.width = `${w.room}%`;
+            cols[1].style.width = `${w.cls}%`;
+            cols[2].style.width = `${w.sub}%`;
+            cols[3].style.width = `${w.gender}%`;
+            cols[4].style.width = `${w.start}%`;
+            cols[5].style.width = `${w.end}%`;
+            cols[6].style.width = `${w.cnt}%`;
+            cols[7].style.width = `${w.roomTot}%`;
+        } else if (cols.length === 9) {
+            // Page 2 (9 columns including QP Count)
+            cols[0].style.width = `${w.room}%`;
+            cols[1].style.width = `${w.cls}%`;
+            cols[2].style.width = `${w.sub}%`;
+            cols[3].style.width = `${w.gender}%`;
+            cols[4].style.width = `${w.start}%`;
+            cols[5].style.width = `${w.end}%`;
+            cols[6].style.width = `${w.cnt}%`;
+            cols[7].style.width = `${w.roomTot}%`;
+            cols[8].style.width = `${w.qp}%`;
+        }
+    });
+}
+
+function openManualColWidthModal() {
+    const w = getManualPrintColWidths();
+    let modal = document.getElementById('manualColWidthModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'manualColWidthModal';
+        modal.className = 'fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print';
+        document.body.appendChild(modal);
+    }
+
+    const fields = [
+        { id: 'mcw_room', label: 'Room', val: w.room },
+        { id: 'mcw_cls', label: 'Class', val: w.cls },
+        { id: 'mcw_sub', label: 'Sub', val: w.sub },
+        { id: 'mcw_gender', label: 'Gender', val: w.gender },
+        { id: 'mcw_start', label: 'Start', val: w.start },
+        { id: 'mcw_end', label: 'End', val: w.end },
+        { id: 'mcw_cnt', label: 'Cnt', val: w.cnt },
+        { id: 'mcw_roomTot', label: 'Room Tot', val: w.roomTot },
+        { id: 'mcw_qp', label: 'QP Count (பக்கம் 2)', val: w.qp }
+    ];
+
+    modal.innerHTML = `
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-5 space-y-4 border-2 border-blue-900 text-slate-800">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="text-base font-extrabold text-blue-950">📏 நெடுவரிசை அகலம் மாற்றுதல் (Manual Width %)</h3>
+                <button onclick="closeManualColWidthModal()" class="text-slate-500 hover:text-red-600 font-bold">✖</button>
+            </div>
+            <p class="text-xs text-slate-600">
+                ஒவ்வொரு நெடுவரிசைக்கும் அகலத்தை (%) உள்ளிட்டு <b>"அப்ளை செய்"</b> அழுத்தவும்:
+            </p>
+            <div class="grid grid-cols-3 gap-2.5 text-xs">
+                ${fields.map(f => `
+                    <div class="bg-slate-50 p-2 rounded border">
+                        <label for="${f.id}" class="block font-bold text-slate-700 mb-1">${f.label}</label>
+                        <input type="number" step="0.5" min="3" max="60" id="${f.id}" value="${f.val}" class="w-full border rounded px-2 py-1 font-extrabold text-slate-950 bg-white">
+                    </div>
+                `).join('')}
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t gap-2">
+                <button type="button" onclick="resetManualColWidths()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded-lg text-xs">🔃 இயல்பு நிலை</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeManualColWidthModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg text-xs">ரத்து</button>
+                    <button type="button" onclick="saveManualColWidths()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-1.5 rounded-lg text-xs shadow">✅ அப்ளை செய்</button>
+                </div>
+            </div>
+        </div>
+    `;
+    modal.classList.remove('hidden');
+}
+
+function closeManualColWidthModal() {
+    const modal = document.getElementById('manualColWidthModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function saveManualColWidths() {
+    const readVal = (id, fallback) => {
+        const v = parseFloat(document.getElementById(id)?.value);
+        return (!isNaN(v) && v > 0) ? v : fallback;
+    };
+    const updated = {
+        room: readVal('mcw_room', DEFAULT_PRINT_COL_WIDTHS.room),
+        cls: readVal('mcw_cls', DEFAULT_PRINT_COL_WIDTHS.cls),
+        sub: readVal('mcw_sub', DEFAULT_PRINT_COL_WIDTHS.sub),
+        gender: readVal('mcw_gender', DEFAULT_PRINT_COL_WIDTHS.gender),
+        start: readVal('mcw_start', DEFAULT_PRINT_COL_WIDTHS.start),
+        end: readVal('mcw_end', DEFAULT_PRINT_COL_WIDTHS.end),
+        cnt: readVal('mcw_cnt', DEFAULT_PRINT_COL_WIDTHS.cnt),
+        roomTot: readVal('mcw_roomTot', DEFAULT_PRINT_COL_WIDTHS.roomTot),
+        qp: readVal('mcw_qp', DEFAULT_PRINT_COL_WIDTHS.qp)
+    };
+    localStorage.setItem(getPrintColWidthStorageKey(), JSON.stringify(updated));
+    applyManualPrintColWidthsToDOM();
+    closeManualColWidthModal();
+}
+
+function resetManualColWidths() {
+    localStorage.removeItem(getPrintColWidthStorageKey());
+    applyManualPrintColWidthsToDOM();
+    closeManualColWidthModal();
+}
+
+// Inject Manual Width button & automatically apply widths whenever outputs generate
+(function attachManualWidthHook() {
+    function injectButton() {
+        const outArea = document.getElementById('generatedOutputArea');
+        if (!outArea || document.getElementById('btnManualColWidth')) return;
+        const btnRow = outArea.querySelector('.no-print .flex.flex-wrap.gap-1\\.5') || outArea.querySelector('.no-print > div:first-child > div:last-child');
+        if (!btnRow) return;
+
+        const btn = document.createElement('button');
+        btn.id = 'btnManualColWidth';
+        btn.type = 'button';
+        btn.onclick = openManualColWidthModal;
+        btn.className = 'bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow';
+        btn.textContent = '📏 அகலம் மாற்று';
+        btnRow.appendChild(btn);
+    }
+
+    if (typeof window.generateFinalOutputs === 'function' && !window._origGenerateFinalOutputsManualWidth) {
+        window._origGenerateFinalOutputsManualWidth = window.generateFinalOutputs;
+        window.generateFinalOutputs = function (...args) {
+            const res = window._origGenerateFinalOutputsManualWidth.apply(this, args);
+            injectButton();
+            applyManualPrintColWidthsToDOM();
+            return res;
+        };
+    }
+
+    setTimeout(() => {
+        injectButton();
+        applyManualPrintColWidthsToDOM();
+    }, 300);
+})();
