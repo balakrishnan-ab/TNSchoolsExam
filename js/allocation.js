@@ -396,7 +396,6 @@ function updateMatrixCell(roomNo, colKey, val) {
     renderMatrixTable();
 }
 
-// Human-like balanced fill (e.g. 12+12+12 for 36 seats) + deficit-aware next-class addition + 100% seating
 function autoFillMatrix() {
     const activeRooms = getActiveRooms();
     if (activeRooms.length === 0 || matrixColumns.length === 0) return;
@@ -994,7 +993,7 @@ function deleteSavedSeatingPlan(planId) {
 
 // ---------------------------------------------------------
 // GENERATE NOTICE BOARD, EXAM COMMITTEE & VISUAL SEATING MAPS
-// (WITH AUTO SINGLE-PAGE FIT FOR PRINT PAGE 1 & PAGE 2)
+// (BALANCED COLUMN WIDTHS + LEGIBLE STUDENT FONTS + SINGLE-PAGE FIT)
 // ---------------------------------------------------------
 function generateFinalOutputs() {
     togglePrintTwoRoomsPerPage();
@@ -1081,38 +1080,37 @@ function generateFinalOutputs() {
     const allQpKeys = Array.from(allQpKeysSet);
     const dispDate = formatDisplayDate(selDate);
 
-    // Calculate total table rows so Page 1 and Page 2 always fit on 1 A4 page each
     const totalTableRows = summaryGroups.reduce((sum, g) => sum + g.items.length, 0);
-    const page1DensityCls = totalTableRows > 24 ? 'density-high' : (totalTableRows > 16 ? 'density-medium' : 'density-normal');
+    const page1DensityCls = totalTableRows > 26 ? 'density-high' : (totalTableRows > 18 ? 'density-medium' : 'density-normal');
 
     let studentRowsHtml = summaryGroups.map(grp => {
         grandTotal += grp.roomTotal;
         return grp.items.map((it, idx) => `
             <tr>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black text-slate-950 bg-slate-100" style="font-size:44px; line-height:0.95; width:46px; min-width:46px; padding:1px 2px;">${grp.roomNo}</td>` : ''}
-                <td class="print-data-cell font-extrabold text-base">${it.classLabel}</td>
-                <td class="print-data-cell font-black text-base">${it.subject}</td>
-                <td class="print-data-cell font-bold text-base">${it.gender}</td>
-                <td class="print-roll-num font-black text-slate-950" style="font-size:18px; letter-spacing:0.3px;">${it.start}</td>
-                <td class="print-roll-num font-black text-slate-950" style="font-size:18px; letter-spacing:0.3px;">${it.end}</td>
-                <td class="print-data-cell font-black text-lg">${it.count}</td>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black text-slate-950 bg-slate-50" style="font-size:20px; width:50px; min-width:50px; padding:1px 2px;">${grp.roomTotal}</td>` : ''}
+                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black text-slate-950 bg-slate-100">${grp.roomNo}</td>` : ''}
+                <td class="print-data-cell font-extrabold">${it.classLabel}</td>
+                <td class="print-data-cell font-black">${it.subject}</td>
+                <td class="print-data-cell font-bold">${it.gender}</td>
+                <td class="print-roll-num font-black text-slate-950">${it.start}</td>
+                <td class="print-roll-num font-black text-slate-950">${it.end}</td>
+                <td class="print-data-cell font-black">${it.count}</td>
+                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black text-slate-950 bg-slate-50">${grp.roomTotal}</td>` : ''}
             </tr>
         `).join('');
     }).join('');
 
     let committeeRowsHtml = summaryGroups.map(grp => {
         const qpLines = Object.entries(grp.qpBreakdown)
-            .map(([k, v]) => `<div class="whitespace-nowrap"><span class="font-extrabold text-slate-900">${k}</span> = <span class="font-black text-blue-950 underline" style="font-size:1.05em;">${v}</span></div>`)
+            .map(([k, v]) => `<div class="whitespace-nowrap"><span class="font-extrabold text-slate-900">${k}</span> = <span class="font-black text-blue-950 underline">${v}</span></div>`)
             .join('');
         const qpWithRoomTotalHtml = `
             <table style="width:100%; border-collapse:collapse; border:none; margin:0; padding:0;">
                 <tr>
-                    <td style="border:none !important; padding:0 6px 0 0 !important; text-align:left !important; vertical-align:middle !important; background:transparent !important;">
+                    <td style="border:none !important; padding:0 4px 0 0 !important; text-align:left !important; vertical-align:middle !important; background:transparent !important;">
                         ${qpLines}
                     </td>
                     <td style="border:none !important; padding:0 !important; text-align:right !important; vertical-align:middle !important; width:1%; white-space:nowrap; background:transparent !important;">
-                        <span style="display:inline-block; border:2px solid #000; padding:3px 8px; font-weight:900; font-size:18px; line-height:1; background:#fff; color:#000; text-align:center; min-width:42px;" title="அறை மொத்த வினாத்தாள்கள்">
+                        <span style="display:inline-block; border:2px solid #000; padding:2px 6px; font-weight:900; font-size:15px; line-height:1.1; background:#fff; color:#000; text-align:center;" title="அறை மொத்த வினாத்தாள்கள்">
                             ${grp.roomTotal}
                         </span>
                     </td>
@@ -1121,15 +1119,15 @@ function generateFinalOutputs() {
         `;
         return grp.items.map((it, idx) => `
             <tr>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black text-slate-950 bg-slate-100" style="font-size:44px; line-height:0.95; width:44px; min-width:44px; padding:1px 2px;">${grp.roomNo}</td>` : ''}
-                <td class="print-data-cell font-extrabold text-base">${it.classLabel}</td>
-                <td class="print-data-cell font-black text-base">${it.subject}</td>
-                <td class="print-data-cell font-bold text-base">${it.gender}</td>
-                <td class="print-roll-num font-black text-slate-950" style="font-size:18px; letter-spacing:0.3px;">${it.start}</td>
-                <td class="print-roll-num font-black text-slate-950" style="font-size:18px; letter-spacing:0.3px;">${it.end}</td>
-                <td class="print-data-cell font-black text-lg">${it.count}</td>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black text-slate-950 bg-slate-50" style="font-size:20px; width:50px; min-width:50px; padding:1px 2px;">${grp.roomTotal}</td>` : ''}
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-qp-box" style="text-align:left; background-color:#f8fafc; font-size:14px; line-height:1.15; padding:2px 6px;">${qpWithRoomTotalHtml}</td>` : ''}
+                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black text-slate-950 bg-slate-100">${grp.roomNo}</td>` : ''}
+                <td class="print-data-cell font-extrabold">${it.classLabel}</td>
+                <td class="print-data-cell font-black">${it.subject}</td>
+                <td class="print-data-cell font-bold">${it.gender}</td>
+                <td class="print-roll-num font-black text-slate-950">${it.start}</td>
+                <td class="print-roll-num font-black text-slate-950">${it.end}</td>
+                <td class="print-data-cell font-black">${it.count}</td>
+                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black text-slate-950 bg-slate-50">${grp.roomTotal}</td>` : ''}
+                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-qp-box" style="text-align:left; background-color:#f8fafc; font-size:12.5px; line-height:1.15; padding:2px 4px;">${qpWithRoomTotalHtml}</td>` : ''}
             </tr>
         `).join('');
     }).join('');
@@ -1172,12 +1170,12 @@ function generateFinalOutputs() {
     let subLegendHtml = '';
     if (useShortSub && usedSubjectsMap.size > 0) {
         const pairs = Array.from(usedSubjectsMap.entries()).map(([code, full]) => `<b>${code}</b> = ${full}`);
-        subLegendHtml = `<div class="mt-1.5 p-1.5 bg-slate-50 border border-slate-400 text-[11px]"><b>பாடக் குறியீடுகள் (Subject Abbreviations):</b> ${pairs.join(' &nbsp;|&nbsp; ')}</div>`;
+        subLegendHtml = `<div class="mt-1 p-1 bg-slate-50 border border-slate-400 text-[11px]"><b>பாடக் குறியீடுகள்:</b> ${pairs.join(' &nbsp;|&nbsp; ')}</div>`;
     }
 
     const duties = getData(schoolDataKey('duty'), []).filter(d => d.date === selDate && d.session === selSess);
     const page2TotalRows = totalTableRows + (duties.length > 0 ? duties.length + 2 : 0) + (includeQpSummary ? summaryGroups.length + 2 : 0);
-    const page2DensityCls = page2TotalRows > 22 ? 'density-high' : (page2TotalRows > 14 ? 'density-medium' : 'density-normal');
+    const page2DensityCls = page2TotalRows > 24 ? 'density-high' : (page2TotalRows > 16 ? 'density-medium' : 'density-normal');
 
     let dutyHtml = '';
     if (duties.length > 0) {
@@ -1188,11 +1186,11 @@ function generateFinalOutputs() {
         let tchLegendHtml = '';
         if (useShortTch && usedTeachersMap.size > 0) {
             const tPairs = Array.from(usedTeachersMap.entries()).map(([code, full]) => `<b>${code}</b> = ${full}`);
-            tchLegendHtml = `<div class="mt-1 p-1.5 bg-slate-50 border border-slate-400 text-[11px]"><b>ஆசிரியர் குறியீடுகள் (Teacher Abbreviations):</b> ${tPairs.join(' &nbsp;|&nbsp; ')}</div>`;
+            tchLegendHtml = `<div class="mt-1 p-1 bg-slate-50 border border-slate-400 text-[11px]"><b>ஆசிரியர் குறியீடுகள்:</b> ${tPairs.join(' &nbsp;|&nbsp; ')}</div>`;
         }
 
         dutyHtml = `
-            <h3 class="font-bold text-xs mt-2.5 mb-1">🧑‍🏫 அறை கண்காணிப்பாளர் பணி ஒதுக்கீடு (Invigilator Duty List)</h3>
+            <h3 class="font-bold text-xs mt-2 mb-1">🧑‍🏫 அறை கண்காணிப்பாளர் பணி ஒதுக்கீடு (Invigilator Duty List)</h3>
             <table class="official-tbl">
                 <thead>
                     <tr><th>Room No</th><th>ஆசிரியர் (Invigilator)</th><th>பணி (Role)</th><th>கையொப்பம் (Signature)</th></tr>
@@ -1220,27 +1218,37 @@ function generateFinalOutputs() {
     `;
 
     document.getElementById('printableNoticeBoard').innerHTML = `
-        <div class="print-sheet-page print-compact-card ${page1DensityCls} pb-2 mb-2">
+        <div class="print-sheet-page print-compact-card ${page1DensityCls} pb-1 mb-2">
             ${examBannerHtml}
             <table class="official-tbl">
+                <colgroup>
+                    <col style="width: 7%;">
+                    <col style="width: 21%;">
+                    <col style="width: 11%;">
+                    <col style="width: 11%;">
+                    <col style="width: 14%;">
+                    <col style="width: 14%;">
+                    <col style="width: 10%;">
+                    <col style="width: 12%;">
+                </colgroup>
                 <thead>
                     <tr>
-                        <th style="width:46px; padding:2px;">Room</th>
+                        <th>Room</th>
                         <th>Class</th>
                         <th>Subject</th>
                         <th>Gender</th>
                         <th>Start</th>
                         <th>End</th>
-                        <th style="width:44px;">Count</th>
-                        <th style="width:52px; padding:2px;">Room<br>Total</th>
+                        <th>Count</th>
+                        <th>Room<br>Total</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${studentRowsHtml}
                     <tr class="bg-slate-100 font-black">
-                        <td colspan="6" style="text-align:right; font-size:13px;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
-                        <td class="print-data-cell text-base">${grandTotal}</td>
-                        <td class="print-room-total text-lg">${grandTotal}</td>
+                        <td colspan="6" style="text-align:right;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
+                        <td class="print-data-cell">${grandTotal}</td>
+                        <td class="print-room-total">${grandTotal}</td>
                     </tr>
                 </tbody>
             </table>
@@ -1250,26 +1258,37 @@ function generateFinalOutputs() {
         <div class="print-sheet-page page-break print-compact-card ${page2DensityCls} pt-0.5">
             ${examBannerHtml}
             <table class="official-tbl">
+                <colgroup>
+                    <col style="width: 6.5%;">
+                    <col style="width: 17%;">
+                    <col style="width: 9%;">
+                    <col style="width: 9.5%;">
+                    <col style="width: 12%;">
+                    <col style="width: 12%;">
+                    <col style="width: 8%;">
+                    <col style="width: 10%;">
+                    <col style="width: 18%;">
+                </colgroup>
                 <thead>
                     <tr>
-                        <th style="width:44px; padding:2px;">Room</th>
+                        <th>Room</th>
                         <th>Class</th>
                         <th>Subject</th>
                         <th>Gender</th>
                         <th>Start</th>
                         <th>End</th>
-                        <th style="width:40px;">Cnt</th>
-                        <th style="width:48px; padding:2px;">Room<br>Total</th>
+                        <th>Cnt</th>
+                        <th>Room<br>Total</th>
                         <th style="background-color:#dbeafe;">வினாத்தாள் விவரம் (QP Count)</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${committeeRowsHtml}
                     <tr class="bg-slate-100 font-black">
-                        <td colspan="6" style="text-align:right; font-size:13px;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
-                        <td class="print-data-cell text-base">${grandTotal}</td>
-                        <td class="print-room-total text-lg">${grandTotal}</td>
-                        <td class="bg-blue-50 font-black text-sm">மொத்தம்: ${grandTotal}</td>
+                        <td colspan="6" style="text-align:right;">மொத்த மாணவ, மாணவிகள் எண்ணிக்கை (Grand Total):</td>
+                        <td class="print-data-cell">${grandTotal}</td>
+                        <td class="print-room-total">${grandTotal}</td>
+                        <td class="bg-blue-50 font-black">மொத்தம்: ${grandTotal}</td>
                     </tr>
                 </tbody>
             </table>
