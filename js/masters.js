@@ -1,4 +1,32 @@
 // ---------------------------------------------------------
+// COMMON ORDERING & ACTION BUTTONS FOR ALL MASTER LISTS
+// ---------------------------------------------------------
+function moveMasterRow(suffix, idx, direction, rerenderFn) {
+    const list = getData(schoolDataKey(suffix), []);
+    const targetIdx = idx + direction;
+    if (!Array.isArray(list) || idx < 0 || idx >= list.length) return;
+    if (targetIdx < 0 || targetIdx >= list.length) return;
+
+    const temp = list[idx];
+    list[idx] = list[targetIdx];
+    list[targetIdx] = temp;
+
+    setData(schoolDataKey(suffix), list);
+    if (typeof rerenderFn === 'function') rerenderFn();
+}
+
+function renderMasterRowActions(suffix, id, idx, totalCount, editFnName, deleteFnName, rerenderFnName) {
+    return `
+        <div class="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+            <button type="button" onclick="${editFnName}(${id})" title="திருத்து" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold text-xs">✏️</button>
+            <button type="button" onclick="${deleteFnName}(${id})" title="நீக்கு" class="bg-red-100 hover:bg-red-200 text-red-700 px-1.5 py-0.5 rounded font-bold text-xs">🗑️</button>
+            <button type="button" onclick="moveMasterRow('${suffix}', ${idx}, -1, ${rerenderFnName})" ${idx === 0 ? 'disabled' : ''} title="மேலே நகர்த்து" class="bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-slate-800 px-1.5 py-0.5 rounded font-bold text-xs">⬆️</button>
+            <button type="button" onclick="moveMasterRow('${suffix}', ${idx}, 1, ${rerenderFnName})" ${idx === totalCount - 1 ? 'disabled' : ''} title="கீழே நகர்த்து" class="bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-slate-800 px-1.5 py-0.5 rounded font-bold text-xs">⬇️</button>
+        </div>
+    `;
+}
+
+// ---------------------------------------------------------
 // MULTI-EXAM CYCLE MANAGEMENT (ACTIVE VS COMPLETED READ-ONLY)
 // ---------------------------------------------------------
 function getExamCyclesList() {
@@ -122,7 +150,9 @@ function setSelectedExamAsActive() {
     });
     setData(schoolDataKey('exam_cycles'), cycles);
     renderExamCycleSelector();
-    logActivity(currentSchool.id, currentSchool.name, `நடப்புத் தேர்வு மாற்றப்பட்டது: ${getCurrentExamCycleObj().title}`);
+    if (typeof logActivity === 'function') {
+        logActivity(currentSchool.id, currentSchool.name, `நடப்புத் தேர்வு மாற்றப்பட்டது: ${getCurrentExamCycleObj().title}`);
+    }
     alert(`✅ "${getCurrentExamCycleObj().title}" இப்போது நடப்புத் தேர்வாக (Active) மாற்றப்பட்டுள்ளது!`);
 }
 
@@ -137,7 +167,9 @@ function markSelectedExamCompleted() {
     if (target) target.status = 'completed';
     setData(schoolDataKey('exam_cycles'), cycles);
     renderExamCycleSelector();
-    logActivity(currentSchool.id, currentSchool.name, `தேர்வு முடிவுற்று பூட்டப்பட்டது: ${curr.title}`);
+    if (typeof logActivity === 'function') {
+        logActivity(currentSchool.id, currentSchool.name, `தேர்வு முடிவுற்று பூட்டப்பட்டது: ${curr.title}`);
+    }
 }
 
 function openNewExamCycleModal() {
@@ -184,13 +216,15 @@ function createNewExamCycle() {
 
     closeNewExamCycleModal();
     renderExamCycleSelector();
-    logActivity(currentSchool.id, currentSchool.name, `புதிய தேர்வு உருவாக்கப்பட்டது (Active): ${title}`);
+    if (typeof logActivity === 'function') {
+        logActivity(currentSchool.id, currentSchool.name, `புதிய தேர்வு உருவாக்கப்பட்டது (Active): ${title}`);
+    }
     alert(`🎉 "${title}" உருவாக்கப்பட்டு நடப்புத் தேர்வாக (Active) அமைக்கப்பட்டுள்ளது!`);
     switchWorkTab('timetable');
 }
 
 // ---------------------------------------------------------
-// PAGE 1: TEACHERS MASTER (SAVE / EDIT / DELETE)
+// PAGE 1: TEACHERS MASTER (SAVE / EDIT / DELETE / MOVE)
 // ---------------------------------------------------------
 function saveTeacher() {
     const editId = document.getElementById('tchEditId').value;
@@ -207,7 +241,9 @@ function saveTeacher() {
         const idx = list.findIndex(t => String(t.id) === String(editId));
         if (idx > -1) {
             list[idx] = { ...list[idx], fullName, shortCode, dept };
-            logActivity(currentSchool.id, currentSchool.name, `ஆசிரியர் விவரம் திருத்தப்பட்டது: ${shortCode} - ${fullName}`);
+            if (typeof logActivity === 'function') {
+                logActivity(currentSchool.id, currentSchool.name, `ஆசிரியர் விவரம் திருத்தப்பட்டது: ${shortCode} - ${fullName}`);
+            }
         }
     } else {
         if (list.some(t => t.shortCode.toUpperCase() === shortCode)) {
@@ -215,7 +251,9 @@ function saveTeacher() {
             return;
         }
         list.unshift({ id: Date.now(), fullName, shortCode, dept });
-        logActivity(currentSchool.id, currentSchool.name, `ஆசிரியர் சேர்க்கப்பட்டார்: ${shortCode} - ${fullName}`);
+        if (typeof logActivity === 'function') {
+            logActivity(currentSchool.id, currentSchool.name, `ஆசிரியர் சேர்க்கப்பட்டார்: ${shortCode} - ${fullName}`);
+        }
     }
     setData(schoolDataKey('teachers'), list);
     cancelTeacherEdit();
@@ -224,7 +262,7 @@ function saveTeacher() {
 
 function editTeacher(id) {
     const list = getData(schoolDataKey('teachers'), []);
-    const t = list.find(x => x.id === id);
+    const t = list.find(x => String(x.id) === String(id));
     if (!t) return;
     document.getElementById('tchEditId').value = t.id;
     document.getElementById('tchFullName').value = t.fullName;
@@ -251,17 +289,14 @@ function renderTeachersTable() {
             <td class="p-2 border font-bold text-blue-800">${t.shortCode}</td>
             <td class="p-2 border font-semibold">${t.fullName}</td>
             <td class="p-2 border text-slate-600">${t.dept || '-'}</td>
-            <td class="p-2 border space-x-2">
-                <button onclick="editTeacher(${t.id})" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold text-xs">✏️ திருத்து</button>
-                <button onclick="deleteTeacher(${t.id})" class="bg-red-100 text-red-700 px-2 py-0.5 rounded font-bold text-xs">🗑️ நீக்கு</button>
-            </td>
+            <td class="p-2 border">${renderMasterRowActions('teachers', t.id, idx, list.length, 'editTeacher', 'deleteTeacher', 'renderTeachersTable')}</td>
         </tr>
     `).join('');
 }
 
 function deleteTeacher(id) {
     if (!confirm("இந்த ஆசிரியர் பதிவை நீக்க வேண்டுமா?")) return;
-    const list = getData(schoolDataKey('teachers'), []).filter(x => x.id !== id);
+    const list = getData(schoolDataKey('teachers'), []).filter(x => String(x.id) !== String(id));
     setData(schoolDataKey('teachers'), list);
     renderTeachersTable();
 }
@@ -293,7 +328,7 @@ function saveClassMaster() {
 
 function editClassMaster(id) {
     const list = getData(schoolDataKey('classes_master'), []);
-    const c = list.find(x => x.id === id);
+    const c = list.find(x => String(x.id) === String(id));
     if (!c) return;
     document.getElementById('clsEditId').value = c.id;
     document.getElementById('clsMasterName').value = c.className;
@@ -311,7 +346,7 @@ function cancelClassEdit() {
 
 function deleteClassMaster(id) {
     if (!confirm("இந்த வகுப்பை நீக்க வேண்டுமா?")) return;
-    const list = getData(schoolDataKey('classes_master'), []).filter(x => x.id !== id);
+    const list = getData(schoolDataKey('classes_master'), []).filter(x => String(x.id) !== String(id));
     setData(schoolDataKey('classes_master'), list);
     renderClassesAndSubjectsMaster();
 }
@@ -342,7 +377,7 @@ function saveSubjectMaster() {
 
 function editSubjectMaster(id) {
     const list = getData(schoolDataKey('subjects_master'), []);
-    const s = list.find(x => x.id === id);
+    const s = list.find(x => String(x.id) === String(id));
     if (!s) return;
     document.getElementById('subEditId').value = s.id;
     document.getElementById('subFullName').value = s.fullName;
@@ -361,33 +396,27 @@ function cancelSubjectEdit() {
 
 function deleteSubjectMaster(id) {
     if (!confirm("இந்தப் பாடத்தை நீக்க வேண்டுமா?")) return;
-    const list = getData(schoolDataKey('subjects_master'), []).filter(x => x.id !== id);
+    const list = getData(schoolDataKey('subjects_master'), []).filter(x => String(x.id) !== String(id));
     setData(schoolDataKey('subjects_master'), list);
     renderClassesAndSubjectsMaster();
 }
 
 function renderClassesAndSubjectsMaster() {
     const classes = getData(schoolDataKey('classes_master'), []);
-    document.getElementById('classMasterBody').innerHTML = classes.map(c => `
+    document.getElementById('classMasterBody').innerHTML = classes.map((c, idx) => `
         <tr class="border-b">
             <td class="p-2 border font-bold">${c.className}</td>
             <td class="p-2 border">${c.medium}</td>
-            <td class="p-2 border space-x-1">
-                <button onclick="editClassMaster(${c.id})" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">✏️ திருத்து</button>
-                <button onclick="deleteClassMaster(${c.id})" class="bg-red-100 text-red-700 px-2 py-0.5 rounded font-bold">🗑️ நீக்கு</button>
-            </td>
+            <td class="p-2 border">${renderMasterRowActions('classes_master', c.id, idx, classes.length, 'editClassMaster', 'deleteClassMaster', 'renderClassesAndSubjectsMaster')}</td>
         </tr>
     `).join('');
 
     const subjects = getData(schoolDataKey('subjects_master'), []);
-    document.getElementById('subjectMasterBody').innerHTML = subjects.map(s => `
+    document.getElementById('subjectMasterBody').innerHTML = subjects.map((s, idx) => `
         <tr class="border-b">
             <td class="p-2 border font-bold text-emerald-800">${s.shortCode}</td>
             <td class="p-2 border font-semibold">${s.fullName}</td>
-            <td class="p-2 border space-x-1">
-                <button onclick="editSubjectMaster(${s.id})" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">✏️ திருத்து</button>
-                <button onclick="deleteSubjectMaster(${s.id})" class="bg-red-100 text-red-700 px-2 py-0.5 rounded font-bold">🗑️ நீக்கு</button>
-            </td>
+            <td class="p-2 border">${renderMasterRowActions('subjects_master', s.id, idx, subjects.length, 'editSubjectMaster', 'deleteSubjectMaster', 'renderClassesAndSubjectsMaster')}</td>
         </tr>
     `).join('');
 }
@@ -467,10 +496,14 @@ function saveStrength() {
     if (editId) {
         const idx = list.findIndex(x => String(x.id) === String(editId));
         if (idx > -1) list[idx] = { ...list[idx], className, medium, gStart, gEnd, gCount, bStart, bEnd, bCount };
-        logActivity(currentSchool.id, currentSchool.name, `மாணவர் எண்ணிக்கை திருத்தப்பட்டது: ${className} (${medium})`);
+        if (typeof logActivity === 'function') {
+            logActivity(currentSchool.id, currentSchool.name, `மாணவர் எண்ணிக்கை திருத்தப்பட்டது: ${className} (${medium})`);
+        }
     } else {
         list.unshift({ id: Date.now(), className, medium, gStart, gEnd, gCount, bStart, bEnd, bCount });
-        logActivity(currentSchool.id, currentSchool.name, `மாணவியர்/மாணவர் எண்ணிக்கை சேர்க்கப்பட்டது: ${className} (${medium})`);
+        if (typeof logActivity === 'function') {
+            logActivity(currentSchool.id, currentSchool.name, `மாணவியர்/மாணவர் எண்ணிக்கை சேர்க்கப்பட்டது: ${className} (${medium})`);
+        }
     }
     setData(schoolDataKey('strength'), list);
     cancelStrengthEdit();
@@ -479,7 +512,7 @@ function saveStrength() {
 
 function editStrength(id) {
     const list = getData(schoolDataKey('strength'), []);
-    const r = list.find(x => x.id === id);
+    const r = list.find(x => String(x.id) === String(id));
     if (!r) return;
     document.getElementById('strEditId').value = r.id;
     document.getElementById('strClassDropdown').value = `${r.className}|${r.medium}`;
@@ -509,7 +542,7 @@ function cancelStrengthEdit() {
 
 function renderStrengthTable() {
     const list = getData(schoolDataKey('strength'), []);
-    document.getElementById('strengthTableBody').innerHTML = list.map(r => `
+    document.getElementById('strengthTableBody').innerHTML = list.map((r, idx) => `
         <tr class="border-b">
             <td class="p-2 border font-bold">${r.className}</td>
             <td class="p-2 border">${r.medium}</td>
@@ -517,18 +550,15 @@ function renderStrengthTable() {
             <td class="p-2 border font-semibold text-pink-700 bg-pink-50/40">${r.gCount}</td>
             <td class="p-2 border bg-blue-50/40">${r.bCount > 0 ? `${r.bStart} - ${r.bEnd}` : '-'}</td>
             <td class="p-2 border font-semibold text-blue-700 bg-blue-50/40">${r.bCount}</td>
-            <td class="p-2 border font-bold">${r.gCount + r.bCount}</td>
-            <td class="p-2 border space-x-1">
-                <button onclick="editStrength(${r.id})" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold text-xs">✏️ திருத்து</button>
-                <button onclick="deleteStrength(${r.id})" class="bg-red-100 text-red-700 px-2 py-0.5 rounded font-bold text-xs">🗑️ நீக்கு</button>
-            </td>
+            <td class="p-2 border font-bold">${(parseInt(r.gCount) || 0) + (parseInt(r.bCount) || 0)}</td>
+            <td class="p-2 border">${renderMasterRowActions('strength', r.id, idx, list.length, 'editStrength', 'deleteStrength', 'renderStrengthTable')}</td>
         </tr>
     `).join('');
 }
 
 function deleteStrength(id) {
     if (!confirm("இந்த வகுப்பு எண்ணிக்கை விவரத்தை நீக்க வேண்டுமா?")) return;
-    const list = getData(schoolDataKey('strength'), []).filter(x => x.id !== id);
+    const list = getData(schoolDataKey('strength'), []).filter(x => String(x.id) !== String(id));
     setData(schoolDataKey('strength'), list);
     renderStrengthTable();
 }
@@ -576,14 +606,18 @@ function saveRoom() {
     if (editId) {
         const idx = rooms.findIndex(r => String(r.id) === String(editId));
         if (idx > -1) rooms[idx] = { ...rooms[idx], roomNo, cols, colRows, perBench, capacity };
-        logActivity(currentSchool.id, currentSchool.name, `அறை விவரம் திருத்தப்பட்டது: Room ${roomNo}`);
+        if (typeof logActivity === 'function') {
+            logActivity(currentSchool.id, currentSchool.name, `அறை விவரம் திருத்தப்பட்டது: Room ${roomNo}`);
+        }
     } else {
         if (rooms.some(r => r.roomNo.toLowerCase() === roomNo.toLowerCase())) {
             alert(`Room ${roomNo} ஏற்கனவே உள்ளது!`);
             return;
         }
         rooms.push({ id: Date.now(), roomNo, cols, colRows, perBench, capacity });
-        logActivity(currentSchool.id, currentSchool.name, `அறை சேர்க்கப்பட்டது: Room ${roomNo} (Max Cap: ${capacity})`);
+        if (typeof logActivity === 'function') {
+            logActivity(currentSchool.id, currentSchool.name, `அறை சேர்க்கப்பட்டது: Room ${roomNo} (Max Cap: ${capacity})`);
+        }
     }
     setData(schoolDataKey('rooms'), rooms);
     cancelRoomEdit();
@@ -592,7 +626,7 @@ function saveRoom() {
 
 function editRoom(id) {
     const rooms = getData(schoolDataKey('rooms'), []);
-    const r = rooms.find(x => x.id === id);
+    const r = rooms.find(x => String(x.id) === String(id));
     if (!r) return;
     document.getElementById('rmEditId').value = r.id;
     document.getElementById('rmNo').value = r.roomNo;
@@ -613,24 +647,6 @@ function cancelRoomEdit() {
     renderRoomColRowInputs([6, 6]);
     document.getElementById('rmSaveBtn').textContent = "➕ சேமி";
     document.getElementById('rmCancelBtn').classList.add('hidden');
-}
-
-function moveRoomOrder(idx, direction) {
-    const rooms = getData(schoolDataKey('rooms'), []);
-    const targetIdx = idx + direction;
-    if (targetIdx < 0 || targetIdx >= rooms.length) return;
-    const temp = rooms[idx];
-    rooms[idx] = rooms[targetIdx];
-    rooms[targetIdx] = temp;
-    setData(schoolDataKey('rooms'), rooms);
-    renderRoomsTable();
-}
-
-function sortRoomsNaturally() {
-    const rooms = getData(schoolDataKey('rooms'), []);
-    rooms.sort((a, b) => String(a.roomNo).localeCompare(String(b.roomNo), undefined, { numeric: true, sensitivity: 'base' }));
-    setData(schoolDataKey('rooms'), rooms);
-    renderRoomsTable();
 }
 
 function onRoomRowDragStart(e, idx) {
@@ -667,18 +683,13 @@ function renderRoomsTable() {
                 class="border-b hover:bg-blue-50/50 cursor-move transition">
                 <td class="p-2 border whitespace-nowrap">
                     <span class="text-slate-400 font-bold mr-1" title="இழுத்து வரிசை மாற்றலாம்">☰</span>
-                    <button onclick="moveRoomOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 disabled:opacity-30 text-xs font-bold" title="மேலே நகர்த்து">⬆️</button>
-                    <button onclick="moveRoomOrder(${idx}, 1)" ${idx === rooms.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 disabled:opacity-30 text-xs font-bold" title="கீழே நகர்த்து">⬇️</button>
-                    <span class="font-black text-blue-950 ml-1">${r.roomNo}</span>
+                    <span class="font-black text-blue-950">${r.roomNo}</span>
                 </td>
                 <td class="p-2 border">${r.cols}</td>
                 <td class="p-2 border text-xs">${cRowsText}</td>
                 <td class="p-2 border">${r.perBench || 2}</td>
                 <td class="p-2 border font-bold text-emerald-700 bg-emerald-50">${r.capacity}</td>
-                <td class="p-2 border space-x-1">
-                    <button onclick="editRoom(${r.id})" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold text-xs">✏️ திருத்து</button>
-                    <button onclick="deleteRoom(${r.id})" class="bg-red-100 text-red-700 px-2 py-0.5 rounded font-bold text-xs">🗑️ நீக்கு</button>
-                </td>
+                <td class="p-2 border">${renderMasterRowActions('rooms', r.id, idx, rooms.length, 'editRoom', 'deleteRoom', 'renderRoomsTable')}</td>
             </tr>
         `;
     }).join('');
@@ -686,7 +697,7 @@ function renderRoomsTable() {
 
 function deleteRoom(id) {
     if (!confirm("இந்த அறையை நீக்க வேண்டுமா?")) return;
-    const rooms = getData(schoolDataKey('rooms'), []).filter(x => x.id !== id);
+    const rooms = getData(schoolDataKey('rooms'), []).filter(x => String(x.id) !== String(id));
     setData(schoolDataKey('rooms'), rooms);
     renderRoomsTable();
 }
@@ -796,7 +807,9 @@ function saveTimetable() {
             id: Date.now() + idx, title, date, session, className: cls, subjectCode, subjectFull
         }));
         tt.unshift(...newEntries);
-        logActivity(currentSchool.id, currentSchool.name, `தேர்வு அட்டவணை சேர்க்கப்பட்டது: ${date} ${session} (${subjectCode})`);
+        if (typeof logActivity === 'function') {
+            logActivity(currentSchool.id, currentSchool.name, `தேர்வு அட்டவணை சேர்க்கப்பட்டது: ${date} ${session} (${subjectCode})`);
+        }
     }
     setData(schoolDataKey('timetable'), tt);
     cancelTimetableEdit();
@@ -805,7 +818,7 @@ function saveTimetable() {
 
 function editTimetable(id) {
     const tt = getData(schoolDataKey('timetable'), []);
-    const t = tt.find(x => x.id === id);
+    const t = tt.find(x => String(x.id) === String(id));
     if (!t) return;
     document.getElementById('ttEditId').value = t.id;
     document.getElementById('ttTitle').value = t.title;
@@ -827,54 +840,21 @@ function cancelTimetableEdit() {
 
 function renderTimetableTable() {
     const tt = getData(schoolDataKey('timetable'), []);
-    document.getElementById('timetableBody').innerHTML = tt.map(t => `
+    document.getElementById('timetableBody').innerHTML = tt.map((t, idx) => `
         <tr class="border-b">
             <td class="p-2 border">${t.title}</td>
             <td class="p-2 border font-semibold">${t.date}</td>
             <td class="p-2 border">${t.session}</td>
             <td class="p-2 border font-bold">${t.className}</td>
             <td class="p-2 border text-blue-800 font-semibold">${t.subjectCode} (${t.subjectFull})</td>
-            <td class="p-2 border space-x-1">
-                <button onclick="editTimetable(${t.id})" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold text-xs">✏️ திருத்து</button>
-                <button onclick="deleteTimetable(${t.id})" class="bg-red-100 text-red-700 px-2 py-0.5 rounded font-bold text-xs">🗑️ நீக்கு</button>
-            </td>
+            <td class="p-2 border">${renderMasterRowActions('timetable', t.id, idx, tt.length, 'editTimetable', 'deleteTimetable', 'renderTimetableTable')}</td>
         </tr>
     `).join('');
 }
 
 function deleteTimetable(id) {
     if (!confirm("இந்த அட்டவணைப் பதிவை நீக்க வேண்டுமா?")) return;
-    const tt = getData(schoolDataKey('timetable'), []).filter(x => x.id !== id);
+    const tt = getData(schoolDataKey('timetable'), []).filter(x => String(x.id) !== String(id));
     setData(schoolDataKey('timetable'), tt);
     renderTimetableTable();
-    
-}
-
-
-// ---------------------------------------------------------
-// COMMON ORDERING & ACTION BUTTONS FOR ALL MASTER LISTS
-// ---------------------------------------------------------
-function moveMasterRow(suffix, idx, direction, rerenderFn) {
-    const list = getData(schoolDataKey(suffix), []);
-    const targetIdx = idx + direction;
-    if (!Array.isArray(list) || idx < 0 || idx >= list.length) return;
-    if (targetIdx < 0 || targetIdx >= list.length) return;
-
-    const temp = list[idx];
-    list[idx] = list[targetIdx];
-    list[targetIdx] = temp;
-
-    setData(schoolDataKey(suffix), list);
-    if (typeof rerenderFn === 'function') rerenderFn();
-}
-
-function renderMasterRowActions(suffix, id, idx, totalCount, editFnName, deleteFnName, rerenderFnName) {
-    return `
-        <div class="inline-flex items-center justify-center gap-1 whitespace-nowrap">
-            <button type="button" onclick="${editFnName}(${id})" title="திருத்து" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold text-xs">✏️</button>
-            <button type="button" onclick="${deleteFnName}(${id})" title="நீக்கு" class="bg-red-100 hover:bg-red-200 text-red-700 px-1.5 py-0.5 rounded font-bold text-xs">🗑️</button>
-            <button type="button" onclick="moveMasterRow('${suffix}', ${idx}, -1, ${rerenderFnName})" ${idx === 0 ? 'disabled' : ''} title="மேலே நகர்த்து" class="bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-slate-800 px-1.5 py-0.5 rounded font-bold text-xs">⬆️</button>
-            <button type="button" onclick="moveMasterRow('${suffix}', ${idx}, 1, ${rerenderFnName})" ${idx === totalCount - 1 ? 'disabled' : ''} title="கீழே நகர்த்து" class="bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-slate-800 px-1.5 py-0.5 rounded font-bold text-xs">⬇️</button>
-        </div>
-    `;
 }
