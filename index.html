@@ -8,6 +8,49 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <style>
+        /* Compact spacing & colorful polish without removing any controls */
+.work-view {
+    padding: 14px !important;
+}
+.work-view h2 {
+    padding-bottom: 6px !important;
+    margin-bottom: 6px !important;
+    font-size: 1.05rem !important;
+}
+.work-view .bg-slate-50.border.rounded-lg {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%) !important;
+    border-color: #cbd5e1 !important;
+}
+.work-view table th {
+    padding: 6px 8px !important;
+    background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 100%) !important;
+    color: #0f172a !important;
+    font-weight: 800 !important;
+}
+.work-view table td {
+    padding: 5px 8px !important;
+    vertical-align: middle !important;
+}
+.work-view table tbody tr:hover {
+    background-color: #f0f9ff !important;
+}
+.work-view input[type="text"],
+.work-view input[type="number"],
+.work-view input[type="date"],
+.work-view input[type="password"],
+.work-view select {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    border-color: #cbd5e1 !important;
+}
+.work-view input:focus,
+.work-view select:focus {
+    outline: none !important;
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+}
         @page {
             size: A4 portrait;
             margin: 5mm 6mm;
