@@ -7,216 +7,20 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
-    <style>
-        /* Compact spacing & colorful polish without removing any controls */
-.work-view {
-    padding: 14px !important;
-}
-.work-view h2 {
-    padding-bottom: 6px !important;
-    margin-bottom: 6px !important;
-    font-size: 1.05rem !important;
-}
-.work-view .bg-slate-50.border.rounded-lg {
-    padding: 10px 12px !important;
-    gap: 8px !important;
-    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%) !important;
-    border-color: #cbd5e1 !important;
-}
-.work-view table th {
-    padding: 6px 8px !important;
-    background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 100%) !important;
-    color: #0f172a !important;
-    font-weight: 800 !important;
-}
-.work-view table td {
-    padding: 5px 8px !important;
-    vertical-align: middle !important;
-}
-.work-view table tbody tr:hover {
-    background-color: #f0f9ff !important;
-}
-.work-view input[type="text"],
-.work-view input[type="number"],
-.work-view input[type="date"],
-.work-view input[type="password"],
-.work-view select {
-    padding-top: 6px !important;
-    padding-bottom: 6px !important;
-    border-color: #cbd5e1 !important;
-}
-.work-view input:focus,
-.work-view select:focus {
-    outline: none !important;
-    border-color: #2563eb !important;
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
-}
-        @page {
-            size: A4 portrait;
-            margin: 5mm 6mm;
-        }
-        @page dutyLandscape {
-            size: A4 landscape;
-            margin: 5mm 6mm;
-        }
-        @media print {
-            .no-print { display: none !important; }
-            .page-break { page-break-before: always; break-before: page; }
-            .avoid-break { page-break-inside: avoid; break-inside: avoid; }
-            html, body {
-                background: white !important;
-                color: #000000 !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                width: 100% !important;
-            }
-            .seat-cell-print {
-                background-color: #ffffff !important;
-                color: #000000 !important;
-                border: 1px solid #000000 !important;
-                padding: 2px 2px !important;
-                line-height: 1.15 !important;
-            }
-            .seat-bw-accent {
-                border-left: 3.5px solid #000000 !important;
-            }
-            .seat-num-badge {
-                background-color: #000000 !important;
-                color: #ffffff !important;
-            }
-            .bench-card-print {
-                background-color: #ffffff !important;
-                border: 1.2px solid #000000 !important;
-                padding: 2px 3px !important;
-                margin-bottom: 3px !important;
-            }
-            .bench-row-badge {
-                background-color: #000000 !important;
-                color: #ffffff !important;
-            }
-            .bw-print-box {
-                background-color: #ffffff !important;
-                color: #000000 !important;
-                border: 1.5px solid #000000 !important;
-            }
-            table.official-tbl th {
-                background-color: #f1f5f9 !important;
-                color: #000000 !important;
-                border: 1.2px solid #000000 !important;
-            }
-            table.official-tbl td {
-                background-color: #ffffff !important;
-                color: #000000 !important;
-                border: 1px solid #000000 !important;
-            }
-            #schoolSection, #workView-allocate, #workView-duty, #workView-reports, #generatedOutputArea, #printableVisualCharts, #printableDutyAbstractArea, #printableReportsArea {
-                max-width: 100% !important;
-                width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                border: none !important;
-            }
-            #printableDutyAbstractArea {
-                page: dutyLandscape;
-                page-break-inside: avoid;
-                break-inside: avoid;
-            }
-            #dutyAbstractMatrixTable th {
-                font-size: 9.5px !important;
-                padding: 2px 2px !important;
-                line-height: 1.05 !important;
-            }
-            #dutyAbstractMatrixTable td {
-                font-size: 10.5px !important;
-                padding: 1.5px 2px !important;
-                line-height: 1.05 !important;
-            }
-            .shadow-lg, .shadow-md, .shadow { box-shadow: none !important; }
-            .print-compact-card {
-                padding: 6px 8px !important;
-                margin: 0 !important;
-                border-width: 1.5px !important;
-                border-radius: 4px !important;
-            }
-            table.official-tbl th { font-size: 10.5px !important; padding: 2.5px 4px !important; line-height: 1.12 !important; }
-            table.official-tbl td { padding: 3px 4px !important; line-height: 1.2 !important; }
-            .print-data-cell { font-size: 14.5px !important; font-weight: 800 !important; }
-            .print-room-no { font-size: 42px !important; font-weight: 900 !important; line-height: 0.9 !important; }
-            .print-roll-num { font-size: 17px !important; font-weight: 900 !important; }
-            .print-room-total { font-size: 17.5px !important; font-weight: 900 !important; }
-            .print-qp-box { font-size: 12.5px !important; line-height: 1.12 !important; padding: 1.5px 5px !important; }
-            table.room-mini-tbl th { font-size: 9px !important; padding: 1px 2px !important; line-height: 1.05 !important; }
-            table.room-mini-tbl td { font-size: 11px !important; font-weight: 800 !important; padding: 1px 2px !important; line-height: 1.05 !important; }
-
-            body.print-two-rooms-per-page #printableVisualCharts {
-                display: block !important;
-            }
-            body.print-two-rooms-per-page #printableVisualCharts > div.page-break {
-                page-break-before: auto !important;
-                break-before: auto !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-                margin-bottom: 6px !important;
-            }
-            body.print-two-rooms-per-page #printableVisualCharts > div:nth-child(2n + 1) {
-                page-break-before: always !important;
-                break-before: always !important;
-            }
-            body.print-two-rooms-per-page #printableVisualCharts > div:first-child {
-                page-break-before: auto !important;
-                break-before: auto !important;
-            }
-        }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        input.no-spin::-webkit-outer-spin-button,
-        input.no-spin::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-        input.no-spin {
-            -moz-appearance: textfield;
-            appearance: textfield;
-        }
-        #matrixTable { border-collapse: separate; border-spacing: 0; }
-        #matrixTable th.sticky-room-col,
-        #matrixTable td.sticky-room-col {
-            position: sticky;
-            left: 0;
-            z-index: 20;
-            box-shadow: 2px 0 4px -1px rgba(0,0,0,0.18);
-        }
-        #matrixTable th.sticky-total-col,
-        #matrixTable td.sticky-total-col {
-            position: sticky;
-            right: 0;
-            z-index: 20;
-            box-shadow: -2px 0 4px -1px rgba(0,0,0,0.18);
-        }
-        #matrixTable thead th.sticky-room-col,
-        #matrixTable thead th.sticky-total-col {
-            z-index: 30;
-        }
-        table.official-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
-        table.official-tbl th { border: 1px solid #000; padding: 4px 6px; text-align: center; background-color: #e2e8f0; font-size: 12.5px; }
-        table.official-tbl td { border: 1px solid #000; padding: 4.5px 6px; text-align: center; line-height: 1.25; }
-        table.room-mini-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
-        table.room-mini-tbl th { border: 1px solid #000; padding: 2px 4px; text-align: center; background-color: #e2e8f0; font-size: 10.5px; }
-        table.room-mini-tbl td { border: 1px solid #000; padding: 2px 4px; text-align: center; font-weight: 800; line-height: 1.15; }
-    </style>
     <link rel="stylesheet" href="css/styles.css">
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen">
+<body class="bg-gradient-to-br from-slate-100 via-blue-50/40 to-indigo-50/40 text-slate-800 min-h-screen">
 
 <!-- TOP HEADER -->
-<header class="bg-gradient-to-r from-blue-900 to-blue-700 text-white p-4 shadow-md no-print">
-    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
+<header class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-800 text-white px-4 py-3 shadow-md no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
         <div>
-            <h1 class="text-xl font-bold">🏫 தேர்வு அறை இருக்கை ஒதுக்கீடு & வரைபட மென்பொருள்</h1>
+            <h1 class="text-lg md:text-xl font-extrabold tracking-tight">🏫 தேர்வு அறை இருக்கை ஒதுக்கீடு & வரைபட மென்பொருள்</h1>
             <p class="text-xs text-blue-200">பல பள்ளிகளுக்கான ஒருங்கிணைந்த தேர்வு மேலாண்மை தளம் &nbsp;|&nbsp; <span id="cloudStatusBadge" class="bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded border border-amber-400/40">⏳ இணைப்பு சரிபார்க்கப்படுகிறது...</span></p>
         </div>
-        <div id="userBadgeArea" class="hidden flex items-center gap-2.5">
-            <span id="loggedSchoolBadge" class="bg-blue-800/90 px-3.5 py-1 rounded-full text-xs md:text-sm font-bold border border-blue-300/60 shadow-inner"></span>
-            <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold shadow">🚪 வெளியேறு</button>
+        <div id="userBadgeArea" class="hidden flex items-center gap-2">
+            <span id="loggedSchoolBadge" class="bg-white/15 px-3 py-1 rounded-full text-xs md:text-sm font-bold border border-white/30"></span>
+            <button onclick="logout()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow">🚪 வெளியேறு</button>
         </div>
     </div>
 </header>
@@ -224,150 +28,150 @@
 <!-- ABOUT US & FAQ MODAL -->
 <div id="aboutFaqModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 md:p-6 overflow-y-auto no-print">
     <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto border-2 border-blue-900">
-        <div class="bg-gradient-to-r from-blue-950 to-blue-800 text-white p-5 flex justify-between items-center sticky top-0 z-10">
+        <div class="bg-gradient-to-r from-blue-950 to-blue-800 text-white p-4 flex justify-between items-center sticky top-0 z-10">
             <div>
-                <h2 class="text-lg md:text-xl font-extrabold">ℹ️ எங்களைப் பற்றி & FAQ</h2>
+                <h2 class="text-base md:text-lg font-extrabold">ℹ️ எங்களைப் பற்றி & FAQ</h2>
                 <p class="text-xs text-blue-200">தமிழ்நாடு பள்ளிகளுக்கான தேர்வு மேலாண்மை மென்பொருள்</p>
             </div>
-            <button onclick="closeAboutFaqModal()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-sm">✖ மூடு</button>
+            <button onclick="closeAboutFaqModal()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1 rounded-lg text-xs">✖ மூடு</button>
         </div>
-        <div class="p-6 space-y-4">
-            <div class="bg-blue-50 border-2 border-blue-300 rounded-xl p-5">
+        <div class="p-5 space-y-4">
+            <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4">
                 <h3 class="text-xl font-black text-blue-950">அ. பாலகிருஷ்ணன்</h3>
                 <p class="text-sm font-extrabold text-indigo-900">கணினி பயிற்றுநர் நிலை - 1</p>
                 <p class="text-sm font-bold text-slate-800">🏫 அரசு மேல்நிலைப்பள்ளி, தேவனாங்குறிச்சி, திருச்செங்கோடு வட்டம், நாமக்கல் மாவட்டம்.</p>
-                <p class="text-sm font-black text-emerald-900 mt-1">📞 9442702449</p>
+                <p class="text-sm font-black text-emerald-800 mt-1">📞 9442702449</p>
             </div>
         </div>
     </div>
 </div>
 
 <!-- 1. AUTHENTICATION SECTION -->
-<main id="authSection" class="max-w-3xl mx-auto mt-8 p-4 no-print">
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div class="flex border-b bg-slate-50 text-sm font-semibold overflow-x-auto">
-            <button onclick="switchAuthTab('login')" id="tabBtn-login" class="auth-tab-btn flex-1 py-3 px-4 border-b-2 border-blue-700 text-blue-800 bg-white">🔐 பள்ளி உள்நுழைவு</button>
-            <button onclick="switchAuthTab('register')" id="tabBtn-register" class="auth-tab-btn flex-1 py-3 px-4 text-slate-600 hover:text-blue-700">🆕 புதிய பள்ளி பதிவு</button>
-            <button onclick="switchAuthTab('forgot')" id="tabBtn-forgot" class="auth-tab-btn flex-1 py-3 px-4 text-slate-600 hover:text-blue-700">🔄 கடவுச்சொல் மீட்டமைப்பு</button>
-            <button onclick="openAboutFaqModal()" class="py-3 px-4 text-indigo-800 hover:bg-indigo-50 font-bold whitespace-nowrap">ℹ️ About Us & FAQ</button>
+<main id="authSection" class="max-w-3xl mx-auto mt-6 p-3 no-print">
+    <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+        <div class="flex border-b bg-slate-50 text-xs md:text-sm font-semibold overflow-x-auto">
+            <button onclick="switchAuthTab('login')" id="tabBtn-login" class="auth-tab-btn flex-1 py-2.5 px-3 border-b-2 border-blue-700 text-blue-800 bg-white">🔐 பள்ளி உள்நுழைவு</button>
+            <button onclick="switchAuthTab('register')" id="tabBtn-register" class="auth-tab-btn flex-1 py-2.5 px-3 text-slate-600 hover:text-blue-700">🆕 புதிய பள்ளி பதிவு</button>
+            <button onclick="switchAuthTab('forgot')" id="tabBtn-forgot" class="auth-tab-btn flex-1 py-2.5 px-3 text-slate-600 hover:text-blue-700">🔄 கடவுச்சொல் மீட்டமைப்பு</button>
+            <button onclick="openAboutFaqModal()" class="py-2.5 px-3 text-indigo-800 hover:bg-indigo-50 font-bold whitespace-nowrap">ℹ️ About Us & FAQ</button>
         </div>
 
-        <div class="p-6">
-            <div id="authTab-login" class="auth-tab-content space-y-4">
-                <h2 class="text-lg font-bold text-slate-800">பள்ளி உள்நுழைவு (School Login)</h2>
+        <div class="p-5">
+            <div id="authTab-login" class="auth-tab-content space-y-3">
+                <h2 class="text-base font-extrabold text-slate-800">பள்ளி உள்நுழைவு (School Login)</h2>
                 <div>
-                    <label class="block text-sm font-medium mb-1">பள்ளி குறியீடு (School Code)</label>
-                    <input type="text" id="loginCode" placeholder="எ.கா: ghss_dvk" class="w-full border rounded-lg p-2.5">
+                    <label class="block text-xs font-bold mb-1">பள்ளி குறியீடு (School Code)</label>
+                    <input type="text" id="loginCode" placeholder="எ.கா: ghss_dvk" class="w-full border rounded-lg p-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-1">கடவுச்சொல் (Password)</label>
-                    <input type="password" id="loginPass" placeholder="••••••••" class="w-full border rounded-lg p-2.5">
+                    <label class="block text-xs font-bold mb-1">கடவுச்சொல் (Password)</label>
+                    <input type="password" id="loginPass" placeholder="••••••••" class="w-full border rounded-lg p-2 text-sm">
                 </div>
-                <button onclick="handleSchoolLogin()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg">உள்நுழைய (Login)</button>
+                <button onclick="handleSchoolLogin()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 rounded-lg text-sm">உள்நுழைய (Login)</button>
             </div>
 
-            <div id="authTab-register" class="auth-tab-content hidden space-y-4">
-                <h2 class="text-lg font-bold text-slate-800">புதிய பள்ளியை உருவாக்குதல்</h2>
+            <div id="authTab-register" class="auth-tab-content hidden space-y-3">
+                <h2 class="text-base font-extrabold text-slate-800">புதிய பள்ளியை உருவாக்குதல்</h2>
                 <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
                     <div class="flex-1">
-                        <label class="block text-sm font-medium mb-1">மின்னஞ்சல் முகவரி (Email ID)</label>
-                        <input type="email" id="regEmail" placeholder="schoolname@gmail.com" class="w-full border rounded-lg p-2.5">
+                        <label class="block text-xs font-bold mb-1">மின்னஞ்சல் முகவரி (Email ID)</label>
+                        <input type="email" id="regEmail" placeholder="schoolname@gmail.com" class="w-full border rounded-lg p-2 text-sm">
                     </div>
-                    <button onclick="sendOtp('reg')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg whitespace-nowrap">📧 OTP அனுப்புக</button>
+                    <button onclick="sendOtp('reg')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-xs whitespace-nowrap">📧 OTP அனுப்புக</button>
                 </div>
-                <div id="regOtpBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-3 rounded-lg text-sm font-semibold"></div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div id="regOtpBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-2.5 rounded-lg text-xs font-semibold"></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-sm font-medium mb-1">6 இலக்க OTP</label>
-                        <input type="text" id="regOtpInput" maxlength="6" class="w-full border rounded-lg p-2.5">
+                        <label class="block text-xs font-bold mb-1">6 இலக்க OTP</label>
+                        <input type="text" id="regOtpInput" maxlength="6" class="w-full border rounded-lg p-2 text-sm">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium mb-1">பள்ளி குறியீடு</label>
-                        <input type="text" id="regCode" class="w-full border rounded-lg p-2.5">
+                        <label class="block text-xs font-bold mb-1">பள்ளி குறியீடு</label>
+                        <input type="text" id="regCode" class="w-full border rounded-lg p-2 text-sm">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-1">பள்ளியின் முழுப் பெயர்</label>
-                    <input type="text" id="regName" class="w-full border rounded-lg p-2.5">
+                    <label class="block text-xs font-bold mb-1">பள்ளியின் முழுப் பெயர்</label>
+                    <input type="text" id="regName" class="w-full border rounded-lg p-2 text-sm">
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-sm font-medium mb-1">புதிய கடவுச்சொல்</label>
-                        <input type="password" id="regPass" class="w-full border rounded-lg p-2.5">
+                        <label class="block text-xs font-bold mb-1">புதிய கடவுச்சொல்</label>
+                        <input type="password" id="regPass" class="w-full border rounded-lg p-2 text-sm">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium mb-1">கடவுச்சொல்லை உறுதிப்படுத்தவும்</label>
-                        <input type="password" id="regPass2" class="w-full border rounded-lg p-2.5">
+                        <label class="block text-xs font-bold mb-1">கடவுச்சொல்லை உறுதிப்படுத்தவும்</label>
+                        <input type="password" id="regPass2" class="w-full border rounded-lg p-2 text-sm">
                     </div>
                 </div>
-                <button onclick="handleSchoolRegister()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg">✅ பள்ளியை உருவாக்கு</button>
+                <button onclick="handleSchoolRegister()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 rounded-lg text-sm">✅ பள்ளியை உருவாக்கு</button>
             </div>
 
-            <div id="authTab-forgot" class="auth-tab-content hidden space-y-4">
-                <h2 class="text-lg font-bold text-slate-800">கடவுச்சொல் மீட்டமைப்பு</h2>
+            <div id="authTab-forgot" class="auth-tab-content hidden space-y-3">
+                <h2 class="text-base font-extrabold text-slate-800">கடவுச்சொல் மீட்டமைப்பு</h2>
                 <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
                     <div class="flex-1">
-                        <label class="block text-sm font-medium mb-1">பதிவு செய்த மின்னஞ்சல்</label>
-                        <input type="email" id="recEmail" class="w-full border rounded-lg p-2.5">
+                        <label class="block text-xs font-bold mb-1">பதிவு செய்த மின்னஞ்சல்</label>
+                        <input type="email" id="recEmail" class="w-full border rounded-lg p-2 text-sm">
                     </div>
-                    <button onclick="sendOtp('rec')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg whitespace-nowrap">📧 OTP அனுப்புக</button>
+                    <button onclick="sendOtp('rec')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-xs whitespace-nowrap">📧 OTP அனுப்புக</button>
                 </div>
-                <div id="recOtpBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-3 rounded-lg text-sm font-semibold"></div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div id="recOtpBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-2.5 rounded-lg text-xs font-semibold"></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-sm font-medium mb-1">OTP</label>
-                        <input type="text" id="recOtpInput" maxlength="6" class="w-full border rounded-lg p-2.5">
+                        <label class="block text-xs font-bold mb-1">OTP</label>
+                        <input type="text" id="recOtpInput" maxlength="6" class="w-full border rounded-lg p-2 text-sm">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium mb-1">புதிய கடவுச்சொல்</label>
-                        <input type="password" id="recNewPass" class="w-full border rounded-lg p-2.5">
+                        <label class="block text-xs font-bold mb-1">புதிய கடவுச்சொல்</label>
+                        <input type="password" id="recNewPass" class="w-full border rounded-lg p-2 text-sm">
                     </div>
                 </div>
-                <button onclick="handlePasswordReset()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg">கடவுச்சொல்லை மாற்று</button>
+                <button onclick="handlePasswordReset()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 rounded-lg text-sm">கடவுச்சொல்லை மாற்று</button>
             </div>
         </div>
     </div>
 </main>
 
 <!-- 2. SUPER ADMIN DASHBOARD -->
-<section id="adminSection" class="hidden max-w-7xl mx-auto p-4 space-y-6 no-print">
-    <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl flex flex-wrap justify-between items-center gap-3">
+<section id="adminSection" class="hidden max-w-7xl mx-auto p-3 space-y-4 no-print">
+    <div class="bg-blue-50 border border-blue-200 p-3 rounded-xl flex flex-wrap justify-between items-center gap-2">
         <div>
             <div class="text-sm font-bold text-blue-900">☁️ Supabase Cloud Database நிலை</div>
             <div class="text-xs text-slate-600" id="admCloudDetailText">Cloud தரவு நிலை</div>
         </div>
-        <button onclick="syncAllFromCloud(true)" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-4 py-2 rounded-lg text-xs">🔄 Cloud ஒத்திசை</button>
+        <button onclick="syncAllFromCloud(true)" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-3.5 py-1.5 rounded-lg text-xs">🔄 Cloud ஒத்திசை</button>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-white p-5 rounded-xl shadow border-l-4 border-blue-600">
-            <div class="text-sm text-slate-500">மொத்த பள்ளிகள்</div>
-            <div class="text-3xl font-bold" id="admTotalSchools">0</div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-white p-4 rounded-xl shadow-xs border-l-4 border-blue-600">
+            <div class="text-xs text-slate-500 font-bold">மொத்த பள்ளிகள்</div>
+            <div class="text-2xl font-black text-blue-950" id="admTotalSchools">0</div>
         </div>
-        <div class="bg-white p-5 rounded-xl shadow border-l-4 border-emerald-600">
-            <div class="text-sm text-slate-500">செயல்பாட்டில் உள்ள பள்ளிகள்</div>
-            <div class="text-3xl font-bold" id="admActiveSchools">0</div>
+        <div class="bg-white p-4 rounded-xl shadow-xs border-l-4 border-emerald-600">
+            <div class="text-xs text-slate-500 font-bold">செயல்பாட்டில் உள்ள பள்ளிகள்</div>
+            <div class="text-2xl font-black text-emerald-900" id="admActiveSchools">0</div>
         </div>
-        <div class="bg-white p-5 rounded-xl shadow border-l-4 border-amber-500">
-            <div class="text-sm text-slate-500">செயல்பாட்டு பதிவுகள்</div>
-            <div class="text-3xl font-bold" id="admTotalLogs">0</div>
+        <div class="bg-white p-4 rounded-xl shadow-xs border-l-4 border-amber-500">
+            <div class="text-xs text-slate-500 font-bold">செயல்பாட்டு பதிவுகள்</div>
+            <div class="text-2xl font-black text-amber-900" id="admTotalLogs">0</div>
         </div>
     </div>
 
-    <div class="bg-white p-5 rounded-xl shadow">
-        <h2 class="text-lg font-bold mb-3">📡 நேரடி செயல்பாடுகள்</h2>
-        <div class="overflow-x-auto max-h-72">
-            <table class="w-full text-sm text-left border">
-                <thead class="bg-slate-100 border-b"><tr><th class="p-2.5">நேரம்</th><th class="p-2.5">பள்ளி பெயர்</th><th class="p-2.5">செயல்பாடு</th></tr></thead>
+    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
+        <h2 class="text-base font-extrabold mb-2">📡 நேரடி செயல்பாடுகள்</h2>
+        <div class="overflow-x-auto max-h-64">
+            <table class="w-full text-xs md:text-sm text-left border">
+                <thead class="bg-slate-100 border-b"><tr><th class="p-2">நேரம்</th><th class="p-2">பள்ளி பெயர்</th><th class="p-2">செயல்பாடு</th></tr></thead>
                 <tbody id="admLogsBody"></tbody>
             </table>
         </div>
     </div>
 
-    <div class="bg-white p-5 rounded-xl shadow">
-        <h2 class="text-lg font-bold mb-3">🏫 பதிவு செய்யப்பட்ட பள்ளிகள்</h2>
+    <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
+        <h2 class="text-base font-extrabold mb-2">🏫 பதிவு செய்யப்பட்ட பள்ளிகள்</h2>
         <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left border">
-                <thead class="bg-slate-100 border-b"><tr><th class="p-2.5">பள்ளி பெயர்</th><th class="p-2.5">குறியீடு</th><th class="p-2.5">மின்னஞ்சல்</th><th class="p-2.5">கடைசி உள்நுழைவு</th><th class="p-2.5">நிலை</th><th class="p-2.5">நடவடிக்கை</th></tr></thead>
+            <table class="w-full text-xs md:text-sm text-left border">
+                <thead class="bg-slate-100 border-b"><tr><th class="p-2">பள்ளி பெயர்</th><th class="p-2">குறியீடு</th><th class="p-2">மின்னஞ்சல்</th><th class="p-2">கடைசி உள்நுழைவு</th><th class="p-2">நிலை</th><th class="p-2">நடவடிக்கை</th></tr></thead>
                 <tbody id="admSchoolsBody"></tbody>
             </table>
         </div>
@@ -375,59 +179,59 @@
 </section>
 
 <!-- 3. SCHOOL WORKSPACE -->
-<section id="schoolSection" class="hidden max-w-7xl mx-auto p-4">
-    <div id="adminImpersonateBanner" class="hidden bg-amber-900 text-white p-3.5 rounded-xl shadow-md mb-4 flex flex-wrap justify-between items-center gap-3 no-print border-2 border-amber-400">
+<section id="schoolSection" class="hidden max-w-7xl mx-auto p-3 space-y-3">
+    <div id="adminImpersonateBanner" class="hidden bg-amber-900 text-white p-3 rounded-xl shadow-xs flex flex-wrap justify-between items-center gap-2 no-print border border-amber-400">
         <div>
             <div class="text-sm font-bold">சூப்பர் அட்மின் கண்காணிப்பு & திருத்த முறை</div>
             <div class="text-xs text-amber-200" id="adminImpersonateSchoolText"></div>
         </div>
-        <button onclick="exitAdminSchoolInspect()" class="bg-white text-amber-950 font-bold px-4 py-2 rounded-lg text-xs shadow">⬅️ அட்மின் முகப்பிற்குத் திரும்பு</button>
+        <button onclick="exitAdminSchoolInspect()" class="bg-white text-amber-950 font-bold px-3.5 py-1.5 rounded-lg text-xs">⬅️ அட்மின் முகப்பிற்குத் திரும்பு</button>
     </div>
 
     <!-- DESKTOP MENU BAR -->
-    <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 text-slate-100 rounded-t-xl shadow border-b border-slate-700 px-2.5 py-1 flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm select-none no-print relative z-30" id="desktopMenuBar">
+    <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-slate-100 rounded-t-xl shadow-xs border border-slate-700 px-2.5 py-1 flex flex-wrap items-center justify-between gap-2 text-xs select-none no-print relative z-30" id="desktopMenuBar">
         <div class="flex flex-wrap items-center gap-1">
             <div class="relative menu-group">
-                <button onclick="toggleAppMenu('menu-file')" class="menu-trigger px-3 py-1.5 rounded-md hover:bg-blue-700 font-bold">📁 File</button>
-                <div id="menu-file" class="app-dropdown-menu hidden absolute left-0 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1.5 z-50 text-xs font-semibold">
-                    <button onclick="closeAllAppMenus(); openNewExamCycleModal();" class="w-full text-left px-3.5 py-2 hover:bg-blue-50 text-blue-900 font-bold">➕ புதிய தேர்வு (New Exam)</button>
-                    <button onclick="closeAllAppMenus(); saveCurrentSeatingPlan(false);" class="w-full text-left px-3.5 py-2 hover:bg-slate-100">💾 அமைப்பை சேமி</button>
-                    <button onclick="closeAllAppMenus(); switchWorkTab('saved');" class="w-full text-left px-3.5 py-2 hover:bg-slate-100">📂 சேமித்த அமைப்புகள்</button>
-                    <button onclick="closeAllAppMenus(); window.print();" class="w-full text-left px-3.5 py-2 hover:bg-slate-100">🖨️ அச்சிடு</button>
-                    <button onclick="closeAllAppMenus(); logout();" class="w-full text-left px-3.5 py-2 hover:bg-red-50 text-red-700 font-bold">🚪 வெளியேறு</button>
+                <button onclick="toggleAppMenu('menu-file')" class="menu-trigger px-2.5 py-1 rounded-md hover:bg-blue-700 font-bold">📁 File</button>
+                <div id="menu-file" class="app-dropdown-menu hidden absolute left-0 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1 z-50 text-xs font-semibold">
+                    <button onclick="closeAllAppMenus(); openNewExamCycleModal();" class="w-full text-left px-3 py-1.5 hover:bg-blue-50 text-blue-900 font-bold">➕ புதிய தேர்வு (New Exam)</button>
+                    <button onclick="closeAllAppMenus(); saveCurrentSeatingPlan(false);" class="w-full text-left px-3 py-1.5 hover:bg-slate-100">💾 அமைப்பை சேமி</button>
+                    <button onclick="closeAllAppMenus(); switchWorkTab('saved');" class="w-full text-left px-3 py-1.5 hover:bg-slate-100">📂 சேமித்த அமைப்புகள்</button>
+                    <button onclick="closeAllAppMenus(); window.print();" class="w-full text-left px-3 py-1.5 hover:bg-slate-100">🖨️ அச்சிடு</button>
+                    <button onclick="closeAllAppMenus(); logout();" class="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-700 font-bold">🚪 வெளியேறு</button>
                 </div>
             </div>
             <div class="relative menu-group">
-                <button onclick="toggleAppMenu('menu-edit')" class="menu-trigger px-3 py-1.5 rounded-md hover:bg-blue-700 font-bold">✏️ Edit</button>
-                <div id="menu-edit" class="app-dropdown-menu hidden absolute left-0 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1.5 z-50 text-xs font-semibold">
-                    <button onclick="closeAllAppMenus(); switchWorkTab('teachers');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">1️⃣ ஆசிரியர்கள்</button>
-                    <button onclick="closeAllAppMenus(); switchWorkTab('subjects');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">2️⃣ வகுப்புகள் & பாடங்கள்</button>
-                    <button onclick="closeAllAppMenus(); switchWorkTab('strength');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">3️⃣ மாணவர் எண்ணிக்கை</button>
-                    <button onclick="closeAllAppMenus(); switchWorkTab('rooms');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">4️⃣ தேர்வு அறைகள்</button>
-                    <button onclick="closeAllAppMenus(); switchWorkTab('timetable');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">5️⃣ தேர்வு அட்டவணை</button>
+                <button onclick="toggleAppMenu('menu-edit')" class="menu-trigger px-2.5 py-1 rounded-md hover:bg-blue-700 font-bold">✏️ Edit</button>
+                <div id="menu-edit" class="app-dropdown-menu hidden absolute left-0 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1 z-50 text-xs font-semibold">
+                    <button onclick="closeAllAppMenus(); switchWorkTab('teachers');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">1️⃣ ஆசிரியர்கள்</button>
+                    <button onclick="closeAllAppMenus(); switchWorkTab('subjects');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">2️⃣ வகுப்புகள் & பாடங்கள்</button>
+                    <button onclick="closeAllAppMenus(); switchWorkTab('strength');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">3️⃣ மாணவர் எண்ணிக்கை</button>
+                    <button onclick="closeAllAppMenus(); switchWorkTab('rooms');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">4️⃣ தேர்வு அறைகள்</button>
+                    <button onclick="closeAllAppMenus(); switchWorkTab('timetable');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">5️⃣ தேர்வு அட்டவணை</button>
                 </div>
             </div>
             <div class="relative menu-group">
-                <button onclick="toggleAppMenu('menu-view')" class="menu-trigger px-3 py-1.5 rounded-md hover:bg-blue-700 font-bold">👁️ View</button>
-                <div id="menu-view" class="app-dropdown-menu hidden absolute left-0 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1.5 z-50 text-xs font-semibold">
-                    <button onclick="closeAllAppMenus(); switchWorkTab('allocate');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">6️⃣ அறை ஒதுக்கீடு & வரைபடம்</button>
-                    <button onclick="closeAllAppMenus(); switchWorkTab('saved');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">💾 7️⃣ சேமித்த அமைப்புகள்</button>
-                    <button onclick="closeAllAppMenus(); switchWorkTab('duty');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">8️⃣ கண்காணிப்புப் பணி</button>
+                <button onclick="toggleAppMenu('menu-view')" class="menu-trigger px-2.5 py-1 rounded-md hover:bg-blue-700 font-bold">👁️ View</button>
+                <div id="menu-view" class="app-dropdown-menu hidden absolute left-0 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1 z-50 text-xs font-semibold">
+                    <button onclick="closeAllAppMenus(); switchWorkTab('allocate');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">6️⃣ அறை ஒதுக்கீடு & வரைபடம்</button>
+                    <button onclick="closeAllAppMenus(); switchWorkTab('saved');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">💾 7️⃣ சேமித்த அமைப்புகள்</button>
+                    <button onclick="closeAllAppMenus(); switchWorkTab('duty');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">8️⃣ கண்காணிப்புப் பணி</button>
                 </div>
             </div>
             <div class="relative menu-group">
-                <button onclick="toggleAppMenu('menu-report')" class="menu-trigger px-3 py-1.5 rounded-md hover:bg-blue-700 font-bold">📑 Report</button>
-                <div id="menu-report" class="app-dropdown-menu hidden absolute left-0 mt-1 w-60 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1.5 z-50 text-xs font-semibold">
-                    <button onclick="closeAllAppMenus(); switchWorkTab('reports');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">📑 அறிக்கைகள்</button>
+                <button onclick="toggleAppMenu('menu-report')" class="menu-trigger px-2.5 py-1 rounded-md hover:bg-blue-700 font-bold">📑 Report</button>
+                <div id="menu-report" class="app-dropdown-menu hidden absolute left-0 mt-1 w-60 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1 z-50 text-xs font-semibold">
+                    <button onclick="closeAllAppMenus(); switchWorkTab('reports');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">📑 அறிக்கைகள்</button>
                 </div>
             </div>
             <div class="relative menu-group">
-                <button onclick="toggleAppMenu('menu-option')" class="menu-trigger px-3 py-1.5 rounded-md hover:bg-blue-700 font-bold">⚙️ Option</button>
-                <div id="menu-option" class="app-dropdown-menu hidden absolute left-0 mt-1 w-64 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1.5 z-50 text-xs font-semibold">
-                    <button id="menuBtnLockExam" onclick="closeAllAppMenus(); markSelectedExamCompleted();" class="w-full text-left px-3.5 py-2 hover:bg-amber-50 text-amber-800 font-bold">🔒 தேர்வை பூட்டு</button>
-                    <button id="menuBtnSetActive" onclick="closeAllAppMenus(); setSelectedExamAsActive();" class="hidden w-full text-left px-3.5 py-2 hover:bg-emerald-50 text-emerald-800 font-bold">✅ நடப்புத் தேர்வாக்கு</button>
-                    <button onclick="closeAllAppMenus(); syncLatestExamsFromCloud();" class="w-full text-left px-3.5 py-2 hover:bg-emerald-50 text-emerald-900 font-bold">🔄 Cloud-லிருந்து புதிய தேர்வுகளை எடு</button>
-                    <button onclick="closeAllAppMenus(); switchWorkTab('settings');" class="w-full text-left px-3.5 py-2 hover:bg-blue-50">🏫 பள்ளி அமைப்புகள்</button>
+                <button onclick="toggleAppMenu('menu-option')" class="menu-trigger px-2.5 py-1 rounded-md hover:bg-blue-700 font-bold">⚙️ Option</button>
+                <div id="menu-option" class="app-dropdown-menu hidden absolute left-0 mt-1 w-64 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-300 py-1 z-50 text-xs font-semibold">
+                    <button id="menuBtnLockExam" onclick="closeAllAppMenus(); markSelectedExamCompleted();" class="w-full text-left px-3 py-1.5 hover:bg-amber-50 text-amber-800 font-bold">🔒 தேர்வை பூட்டு</button>
+                    <button id="menuBtnSetActive" onclick="closeAllAppMenus(); setSelectedExamAsActive();" class="hidden w-full text-left px-3 py-1.5 hover:bg-emerald-50 text-emerald-800 font-bold">✅ நடப்புத் தேர்வாக்கு</button>
+                    <button onclick="closeAllAppMenus(); syncLatestExamsFromCloud();" class="w-full text-left px-3 py-1.5 hover:bg-emerald-50 text-emerald-900 font-bold">🔄 Cloud-லிருந்து புதிய தேர்வுகளை எடு</button>
+                    <button onclick="closeAllAppMenus(); switchWorkTab('settings');" class="w-full text-left px-3 py-1.5 hover:bg-blue-50">🏫 பள்ளி அமைப்புகள்</button>
                 </div>
             </div>
         </div>
@@ -435,16 +239,16 @@
     </div>
 
     <!-- SELECTION BAR -->
-    <div class="bg-white rounded-b-xl shadow p-3 mb-5 border border-t-0 border-slate-200 no-print">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-            <div class="lg:col-span-5 flex items-center gap-2">
+    <div class="bg-white rounded-b-xl shadow-xs p-2.5 border border-t-0 border-slate-200 no-print">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+            <div class="lg:col-span-5 flex items-center gap-1.5">
                 <label for="activeExamCycleSelect" class="text-xs font-extrabold text-slate-700 whitespace-nowrap">🎯 தேர்வு:</label>
-                <select id="activeExamCycleSelect" onchange="onExamCycleChange(this.value)" class="w-full border-2 border-slate-300 focus:border-blue-600 bg-slate-50 text-slate-950 font-extrabold text-xs md:text-sm rounded-lg px-2.5 py-2 cursor-pointer"></select>
-                <button type="button" onclick="syncLatestExamsFromCloud()" title="Cloud-லிருந்து நடப்புத் தேர்வு & தரவுகளைப் புதுப்பி" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-2 rounded-lg text-xs font-bold shrink-0">🔄</button>
+                <select id="activeExamCycleSelect" onchange="onExamCycleChange(this.value)" class="w-full border border-slate-300 focus:border-blue-600 bg-slate-50 text-slate-950 font-extrabold text-xs md:text-sm rounded-lg px-2 py-1.5 cursor-pointer"></select>
+                <button type="button" onclick="syncLatestExamsFromCloud()" title="Cloud-லிருந்து நடப்புத் தேர்வு & தரவுகளைப் புதுப்பி" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0">🔄</button>
             </div>
-            <div class="lg:col-span-7 flex items-center gap-2">
+            <div class="lg:col-span-7 flex items-center gap-1.5">
                 <label for="workTabDropdown" class="text-xs font-extrabold text-blue-950 whitespace-nowrap">📂 பகுதி:</label>
-                <select id="workTabDropdown" onchange="switchWorkTab(this.value)" class="w-full border-2 border-blue-600 bg-blue-50 text-blue-950 font-bold text-xs md:text-sm rounded-lg px-2.5 py-2 cursor-pointer">
+                <select id="workTabDropdown" onchange="switchWorkTab(this.value)" class="w-full border border-blue-500 bg-blue-50/70 text-blue-950 font-bold text-xs md:text-sm rounded-lg px-2 py-1.5 cursor-pointer">
                     <option value="teachers">1️⃣ ஆசிரியர்கள்</option>
                     <option value="subjects">2️⃣ வகுப்புகள் & பாடங்கள்</option>
                     <option value="strength">3️⃣ மாணவர் எண்ணிக்கை</option>
@@ -456,26 +260,26 @@
                     <option value="reports">📑 9️⃣ அறிக்கைகள்</option>
                     <option value="settings">⚙️ 🔟 பள்ளி அமைப்புகள்</option>
                 </select>
-                <button onclick="stepWorkTab(-1)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-2.5 py-2 rounded-lg text-xs font-bold shrink-0">⬅️</button>
-                <button onclick="stepWorkTab(1)" class="bg-blue-700 hover:bg-blue-800 text-white px-2.5 py-2 rounded-lg text-xs font-bold shrink-0">➡️</button>
+                <button onclick="stepWorkTab(-1)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-2 py-1.5 rounded-lg text-xs font-bold shrink-0">⬅️</button>
+                <button onclick="stepWorkTab(1)" class="bg-blue-700 hover:bg-blue-800 text-white px-2 py-1.5 rounded-lg text-xs font-bold shrink-0">➡️</button>
             </div>
         </div>
-        <div id="completedExamReadOnlyBanner" class="hidden mt-2.5 bg-amber-100 text-amber-950 border border-amber-400 rounded-lg px-3 py-1.5 text-xs font-bold">
+        <div id="completedExamReadOnlyBanner" class="hidden mt-2 bg-amber-100 text-amber-950 border border-amber-400 rounded-lg px-3 py-1 text-xs font-bold">
             🔒 இது <b>முடிவுற்ற தேர்வு (Completed Exam)</b> — பார்வையிடவும் அச்சிடவும் மட்டுமே முடியும்.
         </div>
     </div>
 
     <!-- NEW EXAM MODAL -->
     <div id="newExamCycleModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-5 space-y-4 border-2 border-blue-900 text-slate-800">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-4 space-y-3 border-2 border-blue-900 text-slate-800">
             <div class="flex justify-between items-center border-b pb-2">
                 <h3 class="text-base font-extrabold text-blue-950">➕ புதிய தேர்வுத் தொகுப்பு</h3>
                 <button onclick="closeNewExamCycleModal()" class="text-slate-500 hover:text-red-600 font-bold">✖</button>
             </div>
-            <div class="space-y-3">
+            <div class="space-y-2.5">
                 <div>
                     <label class="block text-xs font-bold mb-1">தேர்வின் வகை:</label>
-                    <select id="newExamTypeSelect" onchange="autoFillNewExamTitle()" class="w-full border rounded-lg p-2 text-sm font-semibold bg-slate-50">
+                    <select id="newExamTypeSelect" onchange="autoFillNewExamTitle()" class="w-full border rounded-lg p-1.5 text-sm font-semibold bg-slate-50">
                         <option value="காலாண்டுத் தேர்வு (Quarterly Exam)">காலாண்டுத் தேர்வு (Quarterly Exam)</option>
                         <option value="அரையாண்டுத் தேர்வு (Half-Yearly Exam)">அரையாண்டுத் தேர்வு (Half-Yearly Exam)</option>
                         <option value="முதல் திருப்புதல் தேர்வு (First Revision Exam)">முதல் திருப்புதல் தேர்வு (First Revision Exam)</option>
@@ -485,204 +289,216 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold mb-1">தேர்வின் முழுப் பெயர்:</label>
-                    <input type="text" id="newExamTitleInput" class="w-full border rounded-lg p-2 text-sm font-bold">
+                    <input type="text" id="newExamTitleInput" class="w-full border rounded-lg p-1.5 text-sm font-bold">
                 </div>
-                <label class="flex items-center gap-2 text-xs font-semibold bg-blue-50 p-2.5 rounded-lg border border-blue-200 cursor-pointer">
+                <label class="flex items-center gap-2 text-xs font-semibold bg-blue-50 p-2 rounded-lg border border-blue-200 cursor-pointer">
                     <input type="checkbox" id="copyRollNumbersFromCurrent" checked class="w-4 h-4">
                     தற்போதைய தேர்வின் மாணவர் எண்ணிக்கை & தேர்வு எண்களை நகலெடு
                 </label>
             </div>
             <div class="flex justify-end gap-2 pt-2 border-t">
-                <button onclick="closeNewExamCycleModal()" class="bg-slate-200 text-slate-800 font-bold px-4 py-2 rounded-lg text-xs">ரத்து</button>
-                <button onclick="createNewExamCycle()" class="bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-xs">✅ உருவாக்கு</button>
+                <button onclick="closeNewExamCycleModal()" class="bg-slate-200 text-slate-800 font-bold px-3.5 py-1.5 rounded-lg text-xs">ரத்து</button>
+                <button onclick="createNewExamCycle()" class="bg-blue-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">✅ உருவாக்கு</button>
             </div>
         </div>
     </div>
 
     <!-- WORKSPACE VIEWS (1 - 10) -->
-    <div id="workView-teachers" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
-        <h2 class="text-base md:text-lg font-extrabold border-b pb-2">🧑‍🏫 1. ஆசிரியர்கள்</h2>
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5 bg-slate-50 p-3 rounded-lg border">
+    <div id="workView-teachers" class="work-view hidden bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-3 no-print">
+        <h2 class="text-base font-extrabold border-b pb-1.5 text-blue-950">🧑‍🏫 1. ஆசிரியர்கள்</h2>
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-2 bg-slate-50 p-2.5 rounded-lg border">
             <input type="hidden" id="tchEditId" value="">
-            <input type="text" id="tchFullName" placeholder="ஆசிரியர் பெயர்" class="border rounded p-2 text-sm bg-white md:col-span-2">
-            <input type="text" id="tchShortCode" placeholder="குறியீடு (RV)" class="border rounded p-2 text-sm uppercase font-bold bg-white">
-            <input type="text" id="tchDept" placeholder="பதவி / பாடம்" class="border rounded p-2 text-sm bg-white">
+            <input type="text" id="tchFullName" placeholder="ஆசிரியர் பெயர்" class="border rounded-lg p-1.5 text-sm bg-white md:col-span-2">
+            <input type="text" id="tchShortCode" placeholder="குறியீடு (RV)" class="border rounded-lg p-1.5 text-sm uppercase font-bold bg-white">
+            <input type="text" id="tchDept" placeholder="பதவி / பாடம்" class="border rounded-lg p-1.5 text-sm bg-white">
             <div class="flex gap-1.5">
-                <button onclick="saveTeacher()" id="tchSaveBtn" class="flex-1 bg-blue-700 text-white font-bold py-2 rounded-lg text-sm">➕ சேமி</button>
-                <button onclick="cancelTeacherEdit()" id="tchCancelBtn" class="hidden bg-slate-500 text-white font-bold px-2.5 py-2 rounded-lg text-sm">ரத்து</button>
+                <button onclick="saveTeacher()" id="tchSaveBtn" class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-bold py-1.5 rounded-lg text-xs">➕ சேமி</button>
+                <button onclick="cancelTeacherEdit()" id="tchCancelBtn" class="hidden bg-slate-500 text-white font-bold px-2.5 py-1.5 rounded-lg text-xs">ரத்து</button>
             </div>
         </div>
-        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">#</th><th class="p-2 border">குறியீடு</th><th class="p-2 border">பெயர்</th><th class="p-2 border">பதவி</th><th class="p-2 border">நடவடிக்கை</th></tr></thead><tbody id="teachersTableBody"></tbody></table>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs md:text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-1.5 border">#</th><th class="p-1.5 border">குறியீடு</th><th class="p-1.5 border">பெயர்</th><th class="p-1.5 border">பதவி</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="teachersTableBody"></tbody></table>
+        </div>
     </div>
 
-    <div id="workView-subjects" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
-        <h2 class="text-base md:text-lg font-extrabold border-b pb-2">📚 2. வகுப்புகள் & பாடங்கள்</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="bg-slate-50 p-3 rounded-lg border space-y-2.5">
-                <div class="flex gap-2">
+    <div id="workView-subjects" class="work-view hidden bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-3 no-print">
+        <h2 class="text-base font-extrabold border-b pb-1.5 text-indigo-950">📚 2. வகுப்புகள் & பாடங்கள்</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="bg-slate-50 p-2.5 rounded-lg border space-y-2">
+                <div class="flex gap-1.5">
                     <input type="hidden" id="clsEditId" value="">
-                    <input type="text" id="clsMasterName" placeholder="12-A1" class="flex-1 border rounded p-2 text-sm bg-white">
-                    <select id="clsMasterMedium" class="border rounded p-2 text-sm font-bold bg-white"><option value="EM">EM</option><option value="TM">TM</option></select>
-                    <button onclick="saveClassMaster()" id="clsSaveBtn" class="bg-blue-700 text-white font-bold px-3.5 rounded text-sm">➕ சேர்</button>
-                    <button onclick="cancelClassEdit()" id="clsCancelBtn" class="hidden bg-slate-500 text-white font-bold px-2.5 rounded text-sm">ரத்து</button>
+                    <input type="text" id="clsMasterName" placeholder="12-A1" class="flex-1 border rounded-lg p-1.5 text-sm bg-white">
+                    <select id="clsMasterMedium" class="border rounded-lg p-1.5 text-xs font-bold bg-white"><option value="EM">EM</option><option value="TM">TM</option></select>
+                    <button onclick="saveClassMaster()" id="clsSaveBtn" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 rounded-lg text-xs">➕ சேர்</button>
+                    <button onclick="cancelClassEdit()" id="clsCancelBtn" class="hidden bg-slate-500 text-white font-bold px-2 rounded-lg text-xs">ரத்து</button>
                 </div>
-                <table class="w-full text-xs border text-center bg-white"><thead class="bg-slate-100"><tr><th class="p-1.5 border">வகுப்பு</th><th class="p-1.5 border">வழி</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="classMasterBody"></tbody></table>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs border text-center bg-white"><thead class="bg-slate-100"><tr><th class="p-1.5 border">வகுப்பு</th><th class="p-1.5 border">வழி</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="classMasterBody"></tbody></table>
+                </div>
             </div>
-            <div class="bg-slate-50 p-3 rounded-lg border space-y-2.5">
-                <div class="flex gap-2">
+            <div class="bg-slate-50 p-2.5 rounded-lg border space-y-2">
+                <div class="flex gap-1.5">
                     <input type="hidden" id="subEditId" value="">
-                    <input type="text" id="subFullName" placeholder="COMPUTER SCIENCE" class="flex-1 border rounded p-2 text-sm bg-white">
-                    <input type="text" id="subShortCode" placeholder="CS" class="w-24 border rounded p-2 text-sm uppercase font-bold bg-white">
-                    <button onclick="saveSubjectMaster()" id="subSaveBtn" class="bg-emerald-700 text-white font-bold px-3.5 rounded text-sm">➕ சேர்</button>
-                    <button onclick="cancelSubjectEdit()" id="subCancelBtn" class="hidden bg-slate-500 text-white font-bold px-2.5 rounded text-sm">ரத்து</button>
+                    <input type="text" id="subFullName" placeholder="COMPUTER SCIENCE" class="flex-1 border rounded-lg p-1.5 text-sm bg-white">
+                    <input type="text" id="subShortCode" placeholder="CS" class="w-20 border rounded-lg p-1.5 text-sm uppercase font-bold bg-white">
+                    <button onclick="saveSubjectMaster()" id="subSaveBtn" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 rounded-lg text-xs">➕ சேர்</button>
+                    <button onclick="cancelSubjectEdit()" id="subCancelBtn" class="hidden bg-slate-500 text-white font-bold px-2 rounded-lg text-xs">ரத்து</button>
                 </div>
-                <table class="w-full text-xs border text-center bg-white"><thead class="bg-slate-100"><tr><th class="p-1.5 border">குறியீடு</th><th class="p-1.5 border">பாடம்</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="subjectMasterBody"></tbody></table>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs border text-center bg-white"><thead class="bg-slate-100"><tr><th class="p-1.5 border">குறியீடு</th><th class="p-1.5 border">பாடம்</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="subjectMasterBody"></tbody></table>
+                </div>
             </div>
         </div>
     </div>
 
-    <div id="workView-strength" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
-        <h2 class="text-base md:text-lg font-extrabold border-b pb-2">📋 3. மாணவர் எண்ணிக்கை</h2>
-        <div class="bg-slate-50 p-3 rounded-lg border space-y-3">
+    <div id="workView-strength" class="work-view hidden bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-3 no-print">
+        <h2 class="text-base font-extrabold border-b pb-1.5 text-emerald-950">📋 3. மாணவர் எண்ணிக்கை</h2>
+        <div class="bg-slate-50 p-2.5 rounded-lg border space-y-2">
             <input type="hidden" id="strEditId" value="">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                <select id="strClassDropdown" class="border rounded p-2 text-sm font-bold bg-white"></select>
-                <input type="number" id="strGCount" min="0" value="0" oninput="autoCalcRollNumbers()" class="border rounded p-2 text-sm font-bold bg-pink-50">
-                <input type="number" id="strBCount" min="0" value="0" oninput="autoCalcRollNumbers()" class="border rounded p-2 text-sm font-bold bg-blue-50">
-                <input type="number" id="strBaseStart" min="0" placeholder="தொடக்க எண்" oninput="autoCalcRollNumbers()" class="border rounded p-2 text-sm font-bold bg-emerald-50">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <select id="strClassDropdown" class="border rounded-lg p-1.5 text-sm font-bold bg-white"></select>
+                <input type="number" id="strGCount" min="0" value="0" oninput="autoCalcRollNumbers()" class="border rounded-lg p-1.5 text-sm font-bold bg-pink-50">
+                <input type="number" id="strBCount" min="0" value="0" oninput="autoCalcRollNumbers()" class="border rounded-lg p-1.5 text-sm font-bold bg-blue-50">
+                <input type="number" id="strBaseStart" min="0" placeholder="தொடக்க எண்" oninput="autoCalcRollNumbers()" class="border rounded-lg p-1.5 text-sm font-bold bg-emerald-50">
             </div>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                <input type="number" id="strGStart" placeholder="Girls Start" class="border rounded p-1.5 text-sm bg-white">
-                <input type="number" id="strGEnd" placeholder="Girls End" class="border rounded p-1.5 text-sm bg-white">
-                <input type="number" id="strBStart" placeholder="Boys Start" class="border rounded p-1.5 text-sm bg-white">
-                <input type="number" id="strBEnd" placeholder="Boys End" class="border rounded p-1.5 text-sm bg-white">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <input type="number" id="strGStart" placeholder="Girls Start" class="border rounded-lg p-1.5 text-xs bg-white">
+                <input type="number" id="strGEnd" placeholder="Girls End" class="border rounded-lg p-1.5 text-xs bg-white">
+                <input type="number" id="strBStart" placeholder="Boys Start" class="border rounded-lg p-1.5 text-xs bg-white">
+                <input type="number" id="strBEnd" placeholder="Boys End" class="border rounded-lg p-1.5 text-xs bg-white">
             </div>
-            <div class="flex justify-end gap-2">
-                <button onclick="cancelStrengthEdit()" id="strCancelBtn" class="hidden bg-slate-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">ரத்து</button>
-                <button onclick="saveStrength()" id="strSaveBtn" class="bg-blue-700 text-white font-bold px-4 py-1.5 rounded-lg text-xs">➕ சேமி</button>
+            <div class="flex justify-end gap-1.5">
+                <button onclick="cancelStrengthEdit()" id="strCancelBtn" class="hidden bg-slate-500 text-white font-bold px-3 py-1 rounded-lg text-xs">ரத்து</button>
+                <button onclick="saveStrength()" id="strSaveBtn" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3.5 py-1 rounded-lg text-xs">➕ சேமி</button>
             </div>
         </div>
-        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">வகுப்பு</th><th class="p-2 border">வழி</th><th class="p-2 border">Girls Range</th><th class="p-2 border">Girls</th><th class="p-2 border">Boys Range</th><th class="p-2 border">Boys</th><th class="p-2 border">மொத்தம்</th><th class="p-2 border">நடவடிக்கை</th></tr></thead><tbody id="strengthTableBody"></tbody></table>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs md:text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-1.5 border">வகுப்பு</th><th class="p-1.5 border">வழி</th><th class="p-1.5 border">Girls Range</th><th class="p-1.5 border">Girls</th><th class="p-1.5 border">Boys Range</th><th class="p-1.5 border">Boys</th><th class="p-1.5 border">மொத்தம்</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="strengthTableBody"></tbody></table>
+        </div>
     </div>
 
-    <div id="workView-rooms" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
-        <h2 class="text-base md:text-lg font-extrabold border-b pb-2">🚪 4. தேர்வு அறைகள்</h2>
-        <div class="bg-slate-50 p-3 rounded-lg border space-y-3">
+    <div id="workView-rooms" class="work-view hidden bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-3 no-print">
+        <h2 class="text-base font-extrabold border-b pb-1.5 text-cyan-950">🚪 4. தேர்வு அறைகள்</h2>
+        <div class="bg-slate-50 p-2.5 rounded-lg border space-y-2">
             <input type="hidden" id="rmEditId" value="">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                <input type="text" id="rmNo" placeholder="அறை எண்" class="border rounded p-2 text-sm font-bold bg-white">
-                <input type="number" id="rmCols" value="2" min="1" max="8" oninput="renderRoomColRowInputs()" class="border rounded p-2 text-sm font-bold bg-white">
-                <select id="rmPerBench" onchange="recalcRoomMaxCapFromCols()" class="border rounded p-2 text-sm font-bold bg-white"><option value="2">2 நபர்கள்</option><option value="3">3 நபர்கள்</option></select>
-                <input type="number" id="rmMaxCap" value="36" min="1" class="border rounded p-2 text-sm font-bold bg-emerald-50">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <input type="text" id="rmNo" placeholder="அறை எண்" class="border rounded-lg p-1.5 text-sm font-bold bg-white">
+                <input type="number" id="rmCols" value="2" min="1" max="8" oninput="renderRoomColRowInputs()" class="border rounded-lg p-1.5 text-sm font-bold bg-white">
+                <select id="rmPerBench" onchange="recalcRoomMaxCapFromCols()" class="border rounded-lg p-1.5 text-sm font-bold bg-white"><option value="2">2 நபர்கள்</option><option value="3">3 நபர்கள்</option></select>
+                <input type="number" id="rmMaxCap" value="36" min="1" class="border rounded-lg p-1.5 text-sm font-bold bg-emerald-50">
             </div>
             <div id="roomColRowsContainer" class="flex flex-wrap gap-2"></div>
-            <div class="flex justify-end gap-2">
-                <button onclick="cancelRoomEdit()" id="rmCancelBtn" class="hidden bg-slate-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">ரத்து</button>
-                <button onclick="saveRoom()" id="rmSaveBtn" class="bg-blue-700 text-white font-bold px-4 py-1.5 rounded-lg text-xs">➕ சேமி</button>
+            <div class="flex justify-end gap-1.5">
+                <button onclick="cancelRoomEdit()" id="rmCancelBtn" class="hidden bg-slate-500 text-white font-bold px-3 py-1 rounded-lg text-xs">ரத்து</button>
+                <button onclick="saveRoom()" id="rmSaveBtn" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3.5 py-1 rounded-lg text-xs">➕ சேமி</button>
             </div>
         </div>
-        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">அறை</th><th class="p-2 border">Cols</th><th class="p-2 border">Rows</th><th class="p-2 border">Bench</th><th class="p-2 border">கொள்ளளவு</th><th class="p-2 border">நடவடிக்கை</th></tr></thead><tbody id="roomsTableBody"></tbody></table>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs md:text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-1.5 border">அறை</th><th class="p-1.5 border">Cols</th><th class="p-1.5 border">Rows</th><th class="p-1.5 border">Bench</th><th class="p-1.5 border">கொள்ளளவு</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="roomsTableBody"></tbody></table>
+        </div>
     </div>
 
-    <div id="workView-timetable" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
-        <h2 class="text-base md:text-lg font-extrabold border-b pb-2">📅 5. தேர்வு அட்டவணை</h2>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-lg border">
+    <div id="workView-timetable" class="work-view hidden bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-3 no-print">
+        <h2 class="text-base font-extrabold border-b pb-1.5 text-amber-950">📅 5. தேர்வு அட்டவணை</h2>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 bg-slate-50 p-2.5 rounded-lg border">
             <input type="hidden" id="ttEditId" value="">
-            <input type="text" id="ttTitle" class="border rounded p-2 text-sm bg-white">
-            <input type="date" id="ttDate" value="2026-12-14" class="border rounded p-2 text-sm bg-white">
-            <select id="ttSession" class="border rounded p-2 text-sm bg-white font-bold"><option value="FN">FN</option><option value="AN">AN</option></select>
-            <select id="ttSubjectDropdown" class="border rounded p-2 text-sm font-bold bg-white"></select>
-            <div id="ttClassCheckboxes" class="md:col-span-4 flex flex-wrap gap-2"></div>
-            <div class="md:col-span-4 flex justify-end gap-2">
-                <button onclick="cancelTimetableEdit()" id="ttCancelBtn" class="hidden bg-slate-500 text-white font-bold px-4 py-2 rounded-lg text-xs">ரத்து</button>
-                <button onclick="saveTimetable()" id="ttSaveBtn" class="bg-blue-700 text-white font-bold px-5 py-2 rounded-lg text-xs">➕ அட்டவணையில் சேர்</button>
+            <input type="text" id="ttTitle" class="border rounded-lg p-1.5 text-sm bg-white">
+            <input type="date" id="ttDate" value="2026-12-14" class="border rounded-lg p-1.5 text-sm bg-white">
+            <select id="ttSession" class="border rounded-lg p-1.5 text-sm bg-white font-bold"><option value="FN">FN</option><option value="AN">AN</option></select>
+            <select id="ttSubjectDropdown" class="border rounded-lg p-1.5 text-sm font-bold bg-white"></select>
+            <div id="ttClassCheckboxes" class="md:col-span-4 flex flex-wrap gap-1.5"></div>
+            <div class="md:col-span-4 flex justify-end gap-1.5">
+                <button onclick="cancelTimetableEdit()" id="ttCancelBtn" class="hidden bg-slate-500 text-white font-bold px-3 py-1 rounded-lg text-xs">ரத்து</button>
+                <button onclick="saveTimetable()" id="ttSaveBtn" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-1.5 rounded-lg text-xs">➕ அட்டவணையில் சேர்</button>
             </div>
         </div>
-        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">தேர்வு</th><th class="p-2 border">தேதி</th><th class="p-2 border">வேளை</th><th class="p-2 border">வகுப்பு</th><th class="p-2 border">பாடம்</th><th class="p-2 border">நடவடிக்கை</th></tr></thead><tbody id="timetableBody"></tbody></table>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs md:text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-1.5 border">தேர்வு</th><th class="p-1.5 border">தேதி</th><th class="p-1.5 border">வேளை</th><th class="p-1.5 border">வகுப்பு</th><th class="p-1.5 border">பாடம்</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="timetableBody"></tbody></table>
+        </div>
     </div>
 
     <!-- PAGE 6: ROOM ALLOCATION -->
-    <div id="workView-allocate" class="work-view space-y-4">
-        <div class="bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
-            <div class="border-b pb-2 flex items-center justify-between gap-2">
-                <h2 class="text-base md:text-lg font-extrabold text-slate-900">🧮 6. அறை ஒதுக்கீடு & வரைபடம்</h2>
-                <button type="button" onclick="syncLatestExamsFromCloud()" class="bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 font-bold px-3 py-1 rounded-lg text-xs">🔄 DB-லிருந்து தரவு எடு</button>
+    <div id="workView-allocate" class="work-view space-y-3">
+        <div class="bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-2.5 no-print">
+            <div class="border-b pb-1.5 flex items-center justify-between gap-2">
+                <h2 class="text-base font-extrabold text-slate-900">🧮 6. அறை ஒதுக்கீடு & வரைபடம்</h2>
+                <button type="button" onclick="syncLatestExamsFromCloud()" class="bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 font-bold px-2.5 py-1 rounded-lg text-xs">🔄 DB-லிருந்து தரவு எடு</button>
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch">
                 <div class="lg:col-span-2 bg-slate-50 border rounded-lg p-2">
-                    <label class="block text-[10px] font-extrabold text-slate-600 mb-1">1️⃣ தேதி & வேளை</label>
+                    <label class="block text-[10px] font-extrabold text-slate-600 mb-0.5">1️⃣ தேதி & வேளை</label>
                     <select id="allocExamSelect" onchange="initAllocationMatrix()" class="w-full border border-blue-400 rounded px-1.5 py-1 bg-blue-50 text-blue-950 font-extrabold text-xs"></select>
                 </div>
                 <div class="lg:col-span-2 bg-slate-50 border rounded-lg p-2">
-                    <label class="block text-[10px] font-extrabold text-slate-600 mb-1">2️⃣ அறைகள்</label>
+                    <label class="block text-[10px] font-extrabold text-slate-600 mb-0.5">2️⃣ அறைகள்</label>
                     <input type="text" id="allocRoomCount" value="5" onchange="applyRoomCountSelection()" class="w-full border rounded px-1.5 py-1 bg-white font-black text-xs text-center">
                 </div>
                 <div class="lg:col-span-4 grid grid-cols-3 gap-1.5 text-center">
-                    <div class="bg-pink-50 border rounded-lg p-1.5"><div class="text-[10px] font-extrabold">👧 மாணவிகள்</div><div class="text-lg font-black" id="statGirls">0</div></div>
-                    <div class="bg-blue-50 border rounded-lg p-1.5"><div class="text-[10px] font-extrabold">👦 மாணவர்கள்</div><div class="text-lg font-black" id="statBoys">0</div></div>
-                    <div id="statCapBox" class="bg-emerald-50 border rounded-lg p-1.5"><div class="text-[10px] font-extrabold">👥 தேர்வர்/இருக்கை</div><div class="text-base font-black"><span id="statTotal">0</span>/<span id="statCap">0</span></div></div>
+                    <div class="bg-pink-50 border border-pink-200 rounded-lg p-1.5"><div class="text-[10px] font-extrabold text-pink-800">👧 மாணவிகள்</div><div class="text-base font-black text-pink-950" id="statGirls">0</div></div>
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-1.5"><div class="text-[10px] font-extrabold text-blue-800">👦 மாணவர்கள்</div><div class="text-base font-black text-blue-950" id="statBoys">0</div></div>
+                    <div id="statCapBox" class="bg-emerald-50 border border-emerald-300 rounded-lg p-1.5"><div class="text-[10px] font-extrabold text-emerald-800">👥 தேர்வர்/இருக்கை</div><div class="text-sm font-black text-emerald-950"><span id="statTotal">0</span>/<span id="statCap">0</span></div></div>
                 </div>
-                <div class="lg:col-span-4 bg-white border-2 rounded-lg p-2 space-y-1">
-                    <div class="flex items-center gap-1.5"><span class="text-[10px] font-extrabold">fx 1:</span><input type="text" id="excelCalcExpr1" oninput="evalMiniExcelCalc(1)" class="flex-1 border rounded px-2 py-0.5 text-xs font-mono">=<span id="excelCalcRes1" class="font-mono font-black text-xs">0</span></div>
-                    <div class="flex items-center gap-1.5"><span class="text-[10px] font-extrabold">fx 2:</span><input type="text" id="excelCalcExpr2" oninput="evalMiniExcelCalc(2)" class="flex-1 border rounded px-2 py-0.5 text-xs font-mono">=<span id="excelCalcRes2" class="font-mono font-black text-xs">0</span></div>
+                <div class="lg:col-span-4 bg-white border rounded-lg p-2 space-y-1">
+                    <div class="flex items-center gap-1"><span class="text-[10px] font-extrabold text-blue-800">fx 1:</span><input type="text" id="excelCalcExpr1" oninput="evalMiniExcelCalc(1)" class="flex-1 border rounded px-1.5 py-0.5 text-xs font-mono">=<span id="excelCalcRes1" class="font-mono font-black text-xs text-emerald-800">0</span></div>
+                    <div class="flex items-center gap-1"><span class="text-[10px] font-extrabold text-indigo-800">fx 2:</span><input type="text" id="excelCalcExpr2" oninput="evalMiniExcelCalc(2)" class="flex-1 border rounded px-1.5 py-0.5 text-xs font-mono">=<span id="excelCalcRes2" class="font-mono font-black text-xs text-blue-800">0</span></div>
                 </div>
             </div>
             <div id="allocRoomCheckboxes" class="flex flex-wrap gap-1.5 bg-slate-50 border rounded-lg p-2"></div>
-            <div class="bg-amber-50 border border-amber-300 px-3 py-2 rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="bg-amber-50/90 border border-amber-300 px-2.5 py-2 rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex flex-wrap gap-3">
                     <label class="font-extrabold"><input type="radio" name="genderRule" value="strict" checked onchange="initAllocationMatrix()"> ஆண்/பெண் தனித்தனி</label>
                     <label class="font-extrabold"><input type="radio" name="genderRule" value="hybrid" onchange="initAllocationMatrix()"> ஸ்மார்ட் கலப்பு</label>
                     <label class="font-extrabold"><input type="radio" name="genderRule" value="continuous" onchange="initAllocationMatrix()"> தொடர்ச்சியான எண்கள்</label>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
                     <select id="maxClassesPerRoom" class="border rounded px-2 py-1 text-xs font-bold bg-white">
                         <option value="1">1 வகுப்பு</option><option value="2">2 வகுப்புகள்</option><option value="3" selected>3 வகுப்புகள்</option><option value="99">All</option>
                     </select>
-                    <button type="button" onclick="autoFillMatrix()" class="bg-amber-600 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs">⚡ தானாக நிரப்பு</button>
+                    <button type="button" onclick="autoFillMatrix()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-3 py-1 rounded-lg text-xs">⚡ தானாக நிரப்பு</button>
                 </div>
             </div>
-            <div class="overflow-x-auto"><table class="w-auto text-sm border-collapse border mx-auto" id="matrixTable"><thead id="matrixHead"></thead><tbody id="matrixBody"></tbody></table></div>
-            <div class="flex justify-end"><button onclick="generateFinalOutputs()" class="bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-lg shadow text-sm">🚀 Generate Notice Board & Visual Seating Map</button></div>
+            <div class="overflow-x-auto"><table class="w-auto text-xs md:text-sm border-collapse border mx-auto" id="matrixTable"><thead id="matrixHead"></thead><tbody id="matrixBody"></tbody></table></div>
+            <div class="flex justify-end"><button onclick="generateFinalOutputs()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg shadow-xs text-xs md:text-sm">🚀 Generate Notice Board & Visual Seating Map</button></div>
         </div>
 
-        <div id="generatedOutputArea" class="hidden space-y-5">
-            <div class="bg-white p-3.5 rounded-xl shadow border flex flex-wrap justify-between items-center gap-2 no-print">
+        <div id="generatedOutputArea" class="hidden space-y-4">
+            <div class="bg-white p-3 rounded-xl shadow-xs border flex flex-wrap justify-between items-center gap-2 no-print">
                 <div class="flex flex-wrap gap-1.5">
-                    <button onclick="saveCurrentSeatingPlan(false)" class="bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs">💾 Cloud-ல் சேமி</button>
-                    <button id="updateSavedPlanBtn" onclick="saveCurrentSeatingPlan(true)" class="hidden bg-indigo-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs">🔄 புதுப்பி</button>
-                    <button onclick="window.print()" class="bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs">🖨️ அச்சிடு</button>
-                    <button onclick="openManualColWidthModal()" class="bg-amber-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs">📏 அகலம் & எழுத்து</button>
+                    <button onclick="saveCurrentSeatingPlan(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1 rounded-lg text-xs">💾 Cloud-ல் சேமி</button>
+                    <button id="updateSavedPlanBtn" onclick="saveCurrentSeatingPlan(true)" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1 rounded-lg text-xs">🔄 புதுப்பி</button>
+                    <button onclick="window.print()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1 rounded-lg text-xs">🖨️ அச்சிடு</button>
+                    <button onclick="openManualColWidthModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1 rounded-lg text-xs">📏 அகலம் & எழுத்து</button>
                 </div>
                 <label class="text-xs font-bold"><input type="checkbox" id="printTwoRoomsPerPage" onchange="togglePrintTwoRoomsPerPage()"> 📄 2 அறைகள் / பக்கம்</label>
             </div>
-            <div class="bg-white p-4 rounded-xl shadow" id="printableNoticeBoard"></div>
-            <div id="printableVisualCharts" class="space-y-5"></div>
+            <div class="bg-white p-3.5 rounded-xl shadow-xs border" id="printableNoticeBoard"></div>
+            <div id="printableVisualCharts" class="space-y-4"></div>
         </div>
     </div>
 
-    <div id="workView-saved" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3 no-print">
-        <div class="flex justify-between items-center border-b pb-2">
+    <div id="workView-saved" class="work-view hidden bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-2.5 no-print">
+        <div class="flex justify-between items-center border-b pb-1.5">
             <h2 class="text-base font-extrabold">💾 7. சேமித்த அமைப்புகள்</h2>
-            <button onclick="refreshSavedPlansView()" class="bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs">🔄 Cloud Sync</button>
+            <button onclick="refreshSavedPlansView()" class="bg-blue-700 text-white font-bold px-3 py-1 rounded-lg text-xs">🔄 Cloud Sync</button>
         </div>
-        <div id="savedPlansContainer" class="space-y-3"></div>
+        <div id="savedPlansContainer" class="space-y-2"></div>
     </div>
 
-    <div id="workView-duty" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3">
-        <h2 class="text-base font-extrabold border-b pb-2">📊 8. கண்காணிப்புப் பணி</h2>
+    <div id="workView-duty" class="work-view hidden bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-2.5">
+        <h2 class="text-base font-extrabold border-b pb-1.5">📊 8. கண்காணிப்புப் பணி</h2>
         <div id="printableDutyAbstractArea"></div>
     </div>
 
-    <div id="workView-reports" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3">
-        <h2 class="text-base font-extrabold border-b pb-2">📑 9. அறிக்கைகள்</h2>
+    <div id="workView-reports" class="work-view hidden bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-2.5">
+        <h2 class="text-base font-extrabold border-b pb-1.5">📑 9. அறிக்கைகள்</h2>
         <div id="printableReportsArea"></div>
     </div>
 
-    <div id="workView-settings" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3 max-w-lg no-print">
-        <h2 class="text-base font-extrabold border-b pb-2">⚙️ 10. பள்ளி அமைப்புகள்</h2>
-        <input type="text" id="setSchoolName" class="w-full border rounded-lg p-2 text-sm">
-        <input type="password" id="setNewPass" placeholder="புதிய கடவுச்சொல்" class="w-full border rounded-lg p-2 text-sm">
-        <button onclick="updateSchoolProfile()" class="bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-sm">💾 சேமி</button>
+    <div id="workView-settings" class="work-view hidden bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-2.5 max-w-lg no-print">
+        <h2 class="text-base font-extrabold border-b pb-1.5">⚙️ 10. பள்ளி அமைப்புகள்</h2>
+        <input type="text" id="setSchoolName" class="w-full border rounded-lg p-1.5 text-sm">
+        <input type="password" id="setNewPass" placeholder="புதிய கடவுச்சொல்" class="w-full border rounded-lg p-1.5 text-sm">
+        <button onclick="updateSchoolProfile()" class="bg-blue-700 text-white font-bold px-4 py-1.5 rounded-lg text-xs">💾 சேமி</button>
     </div>
 </section>
 
@@ -1086,7 +902,6 @@
         if (tabName === 'reports' && typeof renderReportsPage === 'function') renderReportsPage();
     }
 
-    // COMMON ROW MOVE & ACTION BUTTONS (EDIT + DELETE + UP + DOWN)
     function moveMasterRow(suffix, idx, direction, rerenderFn) {
         const list = getData(schoolDataKey(suffix), []);
         const targetIdx = idx + direction;
@@ -1149,11 +964,11 @@
         const list = getData(schoolDataKey('teachers'), []);
         document.getElementById('teachersTableBody').innerHTML = list.map((t, idx) => `
             <tr class="border-b">
-                <td class="p-2 border">${idx + 1}</td>
-                <td class="p-2 border font-bold text-blue-800">${t.shortCode}</td>
-                <td class="p-2 border font-semibold">${t.fullName}</td>
-                <td class="p-2 border">${t.dept || '-'}</td>
-                <td class="p-2 border">${renderMasterRowActions('teachers', t.id, idx, list.length, 'editTeacher', 'deleteTeacher', 'renderTeachersTable')}</td>
+                <td class="p-1.5 border">${idx + 1}</td>
+                <td class="p-1.5 border font-bold text-blue-800">${t.shortCode}</td>
+                <td class="p-1.5 border font-semibold">${t.fullName}</td>
+                <td class="p-1.5 border">${t.dept || '-'}</td>
+                <td class="p-1.5 border">${renderMasterRowActions('teachers', t.id, idx, list.length, 'editTeacher', 'deleteTeacher', 'renderTeachersTable')}</td>
             </tr>
         `).join('');
     }
@@ -1231,17 +1046,17 @@
         const classes = getData(schoolDataKey('classes_master'), []);
         document.getElementById('classMasterBody').innerHTML = classes.map((c, idx) => `
             <tr class="border-b">
-                <td class="p-2 border font-bold">${c.className}</td>
-                <td class="p-2 border">${c.medium}</td>
-                <td class="p-2 border">${renderMasterRowActions('classes_master', c.id, idx, classes.length, 'editClassMaster', 'deleteClassMaster', 'renderClassesAndSubjectsMaster')}</td>
+                <td class="p-1.5 border font-bold">${c.className}</td>
+                <td class="p-1.5 border">${c.medium}</td>
+                <td class="p-1.5 border">${renderMasterRowActions('classes_master', c.id, idx, classes.length, 'editClassMaster', 'deleteClassMaster', 'renderClassesAndSubjectsMaster')}</td>
             </tr>
         `).join('');
         const subjects = getData(schoolDataKey('subjects_master'), []);
         document.getElementById('subjectMasterBody').innerHTML = subjects.map((s, idx) => `
             <tr class="border-b">
-                <td class="p-2 border font-bold text-emerald-800">${s.shortCode}</td>
-                <td class="p-2 border font-semibold">${s.fullName}</td>
-                <td class="p-2 border">${renderMasterRowActions('subjects_master', s.id, idx, subjects.length, 'editSubjectMaster', 'deleteSubjectMaster', 'renderClassesAndSubjectsMaster')}</td>
+                <td class="p-1.5 border font-bold text-emerald-800">${s.shortCode}</td>
+                <td class="p-1.5 border font-semibold">${s.fullName}</td>
+                <td class="p-1.5 border">${renderMasterRowActions('subjects_master', s.id, idx, subjects.length, 'editSubjectMaster', 'deleteSubjectMaster', 'renderClassesAndSubjectsMaster')}</td>
             </tr>
         `).join('');
     }
@@ -1324,14 +1139,14 @@
         const list = getData(schoolDataKey('strength'), []);
         document.getElementById('strengthTableBody').innerHTML = list.map((r, idx) => `
             <tr class="border-b">
-                <td class="p-2 border font-bold">${r.className}</td>
-                <td class="p-2 border">${r.medium}</td>
-                <td class="p-2 border">${r.gCount>0?`${r.gStart}-${r.gEnd}`:'-'}</td>
-                <td class="p-2 border font-bold text-pink-700">${r.gCount}</td>
-                <td class="p-2 border">${r.bCount>0?`${r.bStart}-${r.bEnd}`:'-'}</td>
-                <td class="p-2 border font-bold text-blue-700">${r.bCount}</td>
-                <td class="p-2 border font-black">${(parseInt(r.gCount)||0)+(parseInt(r.bCount)||0)}</td>
-                <td class="p-2 border">${renderMasterRowActions('strength', r.id, idx, list.length, 'editStrength', 'deleteStrength', 'renderStrengthTable')}</td>
+                <td class="p-1.5 border font-bold">${r.className}</td>
+                <td class="p-1.5 border">${r.medium}</td>
+                <td class="p-1.5 border">${r.gCount>0?`${r.gStart}-${r.gEnd}`:'-'}</td>
+                <td class="p-1.5 border font-bold text-pink-700">${r.gCount}</td>
+                <td class="p-1.5 border">${r.bCount>0?`${r.bStart}-${r.bEnd}`:'-'}</td>
+                <td class="p-1.5 border font-bold text-blue-700">${r.bCount}</td>
+                <td class="p-1.5 border font-black">${(parseInt(r.gCount)||0)+(parseInt(r.bCount)||0)}</td>
+                <td class="p-1.5 border">${renderMasterRowActions('strength', r.id, idx, list.length, 'editStrength', 'deleteStrength', 'renderStrengthTable')}</td>
             </tr>
         `).join('');
     }
@@ -1344,7 +1159,7 @@
     // 4. ROOMS
     function renderRoomColRowInputs(existing = null) {
         const cols = Math.max(1, Math.min(8, parseInt(document.getElementById('rmCols').value) || 2));
-        document.getElementById('roomColRowsContainer').innerHTML = Array.from({ length: cols }, (_, i) => `<div class="bg-slate-50 border rounded p-2 text-center"><label class="block text-[11px] font-bold">Col ${i+1}</label><input type="number" min="1" max="30" value="${existing?.[i] ?? 6}" oninput="recalcRoomMaxCapFromCols()" class="rm-col-row-inp w-20 border rounded p-1 text-center font-bold"></div>`).join('');
+        document.getElementById('roomColRowsContainer').innerHTML = Array.from({ length: cols }, (_, i) => `<div class="bg-white border rounded px-2 py-1 text-center"><label class="block text-[10px] font-bold text-slate-600">Col ${i+1}</label><input type="number" min="1" max="30" value="${existing?.[i] ?? 6}" oninput="recalcRoomMaxCapFromCols()" class="rm-col-row-inp w-14 border rounded p-0.5 text-center text-xs font-bold"></div>`).join('');
         recalcRoomMaxCapFromCols();
     }
     function recalcRoomMaxCapFromCols() {
@@ -1395,12 +1210,12 @@
         const rooms = getData(schoolDataKey('rooms'), []);
         document.getElementById('roomsTableBody').innerHTML = rooms.map((r, idx) => `
             <tr class="border-b">
-                <td class="p-2 border font-bold">${r.roomNo}</td>
-                <td class="p-2 border">${r.cols}</td>
-                <td class="p-2 border text-xs">${(r.colRows||[]).join('+')}</td>
-                <td class="p-2 border">${r.perBench||2}</td>
-                <td class="p-2 border font-bold text-emerald-700">${r.capacity}</td>
-                <td class="p-2 border">${renderMasterRowActions('rooms', r.id, idx, rooms.length, 'editRoom', 'deleteRoom', 'renderRoomsTable')}</td>
+                <td class="p-1.5 border font-bold">${r.roomNo}</td>
+                <td class="p-1.5 border">${r.cols}</td>
+                <td class="p-1.5 border text-xs">${(r.colRows||[]).join('+')}</td>
+                <td class="p-1.5 border">${r.perBench||2}</td>
+                <td class="p-1.5 border font-bold text-emerald-700">${r.capacity}</td>
+                <td class="p-1.5 border">${renderMasterRowActions('rooms', r.id, idx, rooms.length, 'editRoom', 'deleteRoom', 'renderRoomsTable')}</td>
             </tr>
         `).join('');
     }
@@ -1415,7 +1230,7 @@
         const subjects = getData(schoolDataKey('subjects_master'), []);
         document.getElementById('ttSubjectDropdown').innerHTML = subjects.map(s => `<option value="${s.shortCode}|${s.fullName}">${s.shortCode} - ${s.fullName}</option>`).join('');
         const uniqueClasses = [...new Set(getData(schoolDataKey('classes_master'), []).map(c => c.className))];
-        document.getElementById('ttClassCheckboxes').innerHTML = uniqueClasses.map(cls => `<label class="inline-flex items-center gap-1 bg-white border px-2.5 py-1 rounded text-xs font-bold"><input type="checkbox" class="tt-cls-cb" value="${cls}"><span>${cls}</span></label>`).join('');
+        document.getElementById('ttClassCheckboxes').innerHTML = uniqueClasses.map(cls => `<label class="inline-flex items-center gap-1 bg-white border px-2 py-0.5 rounded text-xs font-bold"><input type="checkbox" class="tt-cls-cb" value="${cls}"><span>${cls}</span></label>`).join('');
         renderTimetableTable();
     }
     function saveTimetable() {
@@ -1459,12 +1274,12 @@
         const tt = getData(schoolDataKey('timetable'), []);
         document.getElementById('timetableBody').innerHTML = tt.map((t, idx) => `
             <tr class="border-b">
-                <td class="p-2 border">${t.title}</td>
-                <td class="p-2 border font-bold">${t.date}</td>
-                <td class="p-2 border">${t.session}</td>
-                <td class="p-2 border font-bold">${t.className}</td>
-                <td class="p-2 border text-blue-800">${t.subjectCode}</td>
-                <td class="p-2 border">${renderMasterRowActions('timetable', t.id, idx, tt.length, 'editTimetable', 'deleteTimetable', 'renderTimetableTable')}</td>
+                <td class="p-1.5 border">${t.title}</td>
+                <td class="p-1.5 border font-bold">${t.date}</td>
+                <td class="p-1.5 border">${t.session}</td>
+                <td class="p-1.5 border font-bold">${t.className}</td>
+                <td class="p-1.5 border text-blue-800">${t.subjectCode}</td>
+                <td class="p-1.5 border">${renderMasterRowActions('timetable', t.id, idx, tt.length, 'editTimetable', 'deleteTimetable', 'renderTimetableTable')}</td>
             </tr>
         `).join('');
     }
