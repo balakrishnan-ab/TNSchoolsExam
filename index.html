@@ -458,13 +458,17 @@
     <!-- WORKSPACE VIEWS (1 - 10) -->
     <div id="workView-teachers" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
         <h2 class="text-base md:text-lg font-extrabold border-b pb-2">🧑‍🏫 1. ஆசிரியர்கள்</h2>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-lg border">
-            <input type="text" id="tchFullName" placeholder="ஆசிரியர் பெயர்" class="border rounded p-2 text-sm bg-white">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5 bg-slate-50 p-3 rounded-lg border">
+            <input type="hidden" id="tchEditId" value="">
+            <input type="text" id="tchFullName" placeholder="ஆசிரியர் பெயர்" class="border rounded p-2 text-sm bg-white md:col-span-2">
             <input type="text" id="tchShortCode" placeholder="குறியீடு (RV)" class="border rounded p-2 text-sm uppercase font-bold bg-white">
             <input type="text" id="tchDept" placeholder="பதவி / பாடம்" class="border rounded p-2 text-sm bg-white">
-            <button onclick="saveTeacher()" class="bg-blue-700 text-white font-bold py-2 rounded-lg text-sm">➕ சேமி</button>
+            <div class="flex gap-1.5">
+                <button onclick="saveTeacher()" id="tchSaveBtn" class="flex-1 bg-blue-700 text-white font-bold py-2 rounded-lg text-sm">➕ சேமி</button>
+                <button onclick="cancelTeacherEdit()" id="tchCancelBtn" class="hidden bg-slate-500 text-white font-bold px-2.5 py-2 rounded-lg text-sm">ரத்து</button>
+            </div>
         </div>
-        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">#</th><th class="p-2 border">குறியீடு</th><th class="p-2 border">பெயர்</th><th class="p-2 border">பதவி</th><th class="p-2 border">நீக்கு</th></tr></thead><tbody id="teachersTableBody"></tbody></table>
+        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">#</th><th class="p-2 border">குறியீடு</th><th class="p-2 border">பெயர்</th><th class="p-2 border">பதவி</th><th class="p-2 border">நடவடிக்கை</th></tr></thead><tbody id="teachersTableBody"></tbody></table>
     </div>
 
     <div id="workView-subjects" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
@@ -472,19 +476,23 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-slate-50 p-3 rounded-lg border space-y-2.5">
                 <div class="flex gap-2">
+                    <input type="hidden" id="clsEditId" value="">
                     <input type="text" id="clsMasterName" placeholder="12-A1" class="flex-1 border rounded p-2 text-sm bg-white">
                     <select id="clsMasterMedium" class="border rounded p-2 text-sm font-bold bg-white"><option value="EM">EM</option><option value="TM">TM</option></select>
-                    <button onclick="saveClassMaster()" class="bg-blue-700 text-white font-bold px-3.5 rounded text-sm">➕ சேர்</button>
+                    <button onclick="saveClassMaster()" id="clsSaveBtn" class="bg-blue-700 text-white font-bold px-3.5 rounded text-sm">➕ சேர்</button>
+                    <button onclick="cancelClassEdit()" id="clsCancelBtn" class="hidden bg-slate-500 text-white font-bold px-2.5 rounded text-sm">ரத்து</button>
                 </div>
-                <table class="w-full text-xs border text-center bg-white"><thead class="bg-slate-100"><tr><th class="p-1.5 border">வகுப்பு</th><th class="p-1.5 border">வழி</th><th class="p-1.5 border">நீக்கு</th></tr></thead><tbody id="classMasterBody"></tbody></table>
+                <table class="w-full text-xs border text-center bg-white"><thead class="bg-slate-100"><tr><th class="p-1.5 border">வகுப்பு</th><th class="p-1.5 border">வழி</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="classMasterBody"></tbody></table>
             </div>
             <div class="bg-slate-50 p-3 rounded-lg border space-y-2.5">
                 <div class="flex gap-2">
+                    <input type="hidden" id="subEditId" value="">
                     <input type="text" id="subFullName" placeholder="COMPUTER SCIENCE" class="flex-1 border rounded p-2 text-sm bg-white">
                     <input type="text" id="subShortCode" placeholder="CS" class="w-24 border rounded p-2 text-sm uppercase font-bold bg-white">
-                    <button onclick="saveSubjectMaster()" class="bg-emerald-700 text-white font-bold px-3.5 rounded text-sm">➕ சேர்</button>
+                    <button onclick="saveSubjectMaster()" id="subSaveBtn" class="bg-emerald-700 text-white font-bold px-3.5 rounded text-sm">➕ சேர்</button>
+                    <button onclick="cancelSubjectEdit()" id="subCancelBtn" class="hidden bg-slate-500 text-white font-bold px-2.5 rounded text-sm">ரத்து</button>
                 </div>
-                <table class="w-full text-xs border text-center bg-white"><thead class="bg-slate-100"><tr><th class="p-1.5 border">குறியீடு</th><th class="p-1.5 border">பாடம்</th><th class="p-1.5 border">நீக்கு</th></tr></thead><tbody id="subjectMasterBody"></tbody></table>
+                <table class="w-full text-xs border text-center bg-white"><thead class="bg-slate-100"><tr><th class="p-1.5 border">குறியீடு</th><th class="p-1.5 border">பாடம்</th><th class="p-1.5 border">நடவடிக்கை</th></tr></thead><tbody id="subjectMasterBody"></tbody></table>
             </div>
         </div>
     </div>
@@ -492,6 +500,7 @@
     <div id="workView-strength" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
         <h2 class="text-base md:text-lg font-extrabold border-b pb-2">📋 3. மாணவர் எண்ணிக்கை</h2>
         <div class="bg-slate-50 p-3 rounded-lg border space-y-3">
+            <input type="hidden" id="strEditId" value="">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
                 <select id="strClassDropdown" class="border rounded p-2 text-sm font-bold bg-white"></select>
                 <input type="number" id="strGCount" min="0" value="0" oninput="autoCalcRollNumbers()" class="border rounded p-2 text-sm font-bold bg-pink-50">
@@ -504,14 +513,18 @@
                 <input type="number" id="strBStart" placeholder="Boys Start" class="border rounded p-1.5 text-sm bg-white">
                 <input type="number" id="strBEnd" placeholder="Boys End" class="border rounded p-1.5 text-sm bg-white">
             </div>
-            <div class="flex justify-end"><button onclick="saveStrength()" class="bg-blue-700 text-white font-bold px-4 py-1.5 rounded-lg text-xs">➕ சேமி</button></div>
+            <div class="flex justify-end gap-2">
+                <button onclick="cancelStrengthEdit()" id="strCancelBtn" class="hidden bg-slate-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">ரத்து</button>
+                <button onclick="saveStrength()" id="strSaveBtn" class="bg-blue-700 text-white font-bold px-4 py-1.5 rounded-lg text-xs">➕ சேமி</button>
+            </div>
         </div>
-        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">வகுப்பு</th><th class="p-2 border">வழி</th><th class="p-2 border">Girls Range</th><th class="p-2 border">Girls</th><th class="p-2 border">Boys Range</th><th class="p-2 border">Boys</th><th class="p-2 border">மொத்தம்</th><th class="p-2 border">நீக்கு</th></tr></thead><tbody id="strengthTableBody"></tbody></table>
+        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">வகுப்பு</th><th class="p-2 border">வழி</th><th class="p-2 border">Girls Range</th><th class="p-2 border">Girls</th><th class="p-2 border">Boys Range</th><th class="p-2 border">Boys</th><th class="p-2 border">மொத்தம்</th><th class="p-2 border">நடவடிக்கை</th></tr></thead><tbody id="strengthTableBody"></tbody></table>
     </div>
 
     <div id="workView-rooms" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
         <h2 class="text-base md:text-lg font-extrabold border-b pb-2">🚪 4. தேர்வு அறைகள்</h2>
         <div class="bg-slate-50 p-3 rounded-lg border space-y-3">
+            <input type="hidden" id="rmEditId" value="">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
                 <input type="text" id="rmNo" placeholder="அறை எண்" class="border rounded p-2 text-sm font-bold bg-white">
                 <input type="number" id="rmCols" value="2" min="1" max="8" oninput="renderRoomColRowInputs()" class="border rounded p-2 text-sm font-bold bg-white">
@@ -519,22 +532,29 @@
                 <input type="number" id="rmMaxCap" value="36" min="1" class="border rounded p-2 text-sm font-bold bg-emerald-50">
             </div>
             <div id="roomColRowsContainer" class="flex flex-wrap gap-2"></div>
-            <div class="flex justify-end"><button onclick="saveRoom()" class="bg-blue-700 text-white font-bold px-4 py-1.5 rounded-lg text-xs">➕ சேமி</button></div>
+            <div class="flex justify-end gap-2">
+                <button onclick="cancelRoomEdit()" id="rmCancelBtn" class="hidden bg-slate-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">ரத்து</button>
+                <button onclick="saveRoom()" id="rmSaveBtn" class="bg-blue-700 text-white font-bold px-4 py-1.5 rounded-lg text-xs">➕ சேமி</button>
+            </div>
         </div>
-        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">அறை</th><th class="p-2 border">Cols</th><th class="p-2 border">Rows</th><th class="p-2 border">Bench</th><th class="p-2 border">கொள்ளளவு</th><th class="p-2 border">நீக்கு</th></tr></thead><tbody id="roomsTableBody"></tbody></table>
+        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">அறை</th><th class="p-2 border">Cols</th><th class="p-2 border">Rows</th><th class="p-2 border">Bench</th><th class="p-2 border">கொள்ளளவு</th><th class="p-2 border">நடவடிக்கை</th></tr></thead><tbody id="roomsTableBody"></tbody></table>
     </div>
 
     <div id="workView-timetable" class="work-view hidden bg-white rounded-xl shadow p-4 space-y-3.5 no-print">
         <h2 class="text-base md:text-lg font-extrabold border-b pb-2">📅 5. தேர்வு அட்டவணை</h2>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-lg border">
+            <input type="hidden" id="ttEditId" value="">
             <input type="text" id="ttTitle" class="border rounded p-2 text-sm bg-white">
             <input type="date" id="ttDate" value="2026-12-14" class="border rounded p-2 text-sm bg-white">
             <select id="ttSession" class="border rounded p-2 text-sm bg-white font-bold"><option value="FN">FN</option><option value="AN">AN</option></select>
             <select id="ttSubjectDropdown" class="border rounded p-2 text-sm font-bold bg-white"></select>
             <div id="ttClassCheckboxes" class="md:col-span-4 flex flex-wrap gap-2"></div>
-            <div class="md:col-span-4 flex justify-end"><button onclick="saveTimetable()" class="bg-blue-700 text-white font-bold px-5 py-2 rounded-lg text-xs">➕ அட்டவணையில் சேர்</button></div>
+            <div class="md:col-span-4 flex justify-end gap-2">
+                <button onclick="cancelTimetableEdit()" id="ttCancelBtn" class="hidden bg-slate-500 text-white font-bold px-4 py-2 rounded-lg text-xs">ரத்து</button>
+                <button onclick="saveTimetable()" id="ttSaveBtn" class="bg-blue-700 text-white font-bold px-5 py-2 rounded-lg text-xs">➕ அட்டவணையில் சேர்</button>
+            </div>
         </div>
-        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">தேர்வு</th><th class="p-2 border">தேதி</th><th class="p-2 border">வேளை</th><th class="p-2 border">வகுப்பு</th><th class="p-2 border">பாடம்</th><th class="p-2 border">நீக்கு</th></tr></thead><tbody id="timetableBody"></tbody></table>
+        <table class="w-full text-sm border text-center"><thead class="bg-slate-100"><tr><th class="p-2 border">தேர்வு</th><th class="p-2 border">தேதி</th><th class="p-2 border">வேளை</th><th class="p-2 border">வகுப்பு</th><th class="p-2 border">பாடம்</th><th class="p-2 border">நடவடிக்கை</th></tr></thead><tbody id="timetableBody"></tbody></table>
     </div>
 
     <!-- PAGE 6: ROOM ALLOCATION -->
@@ -682,16 +702,46 @@
         } catch (e) { return _memStore[key] !== undefined ? _memStore[key] : fallback; }
     }
 
+    function extractSchoolIdFromDataKey(key) {
+        if (currentSchool?.id) return currentSchool.id;
+        const str = String(key || '');
+        if (!str.startsWith('esp_sdata_')) return null;
+        const rest = str.slice('esp_sdata_'.length);
+        const knownSuffixes = [
+            '_teachers', '_subjects_master', '_classes_master',
+            '_rooms', '_exam_cycles', '_timetable',
+            '_strength', '_duty', '_duty_matrix', '_saved_seating'
+        ];
+        for (const suf of knownSuffixes) {
+            const idx = rest.indexOf(suf);
+            if (idx > 0) return rest.slice(0, idx);
+        }
+        return rest.split('_')[0] || null;
+    }
+
     function setData(key, val) {
         _memStore[key] = val;
         try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
         if (isCloudEnabled && sbClient) {
             if (key === KEY_SCHOOLS && Array.isArray(val)) {
-                val.forEach(s => sbClient.from('schools').upsert({ id: s.id, name: s.name, code: s.code, phone: s.phone, pass: s.pass, active: s.active, created_at: s.createdAt, last_login: s.lastLogin }).then(() => {}));
-            } else if (key.startsWith('esp_sdata_') && currentSchool) {
-                sbClient.from('school_data').upsert({ data_key: key, school_id: currentSchool.id, payload: val, updated_at: new Date().toISOString() }).then(() => {});
+                val.forEach(s => sbClient.from('schools').upsert({
+                    id: s.id, name: s.name, code: s.code, phone: s.phone,
+                    pass: s.pass, active: s.active, created_at: s.createdAt, last_login: s.lastLogin
+                }).then(() => {}));
+            } else if (String(key).startsWith('esp_sdata_')) {
+                const schId = extractSchoolIdFromDataKey(key);
+                if (schId) {
+                    sbClient.from('school_data').upsert({
+                        data_key: key,
+                        school_id: schId,
+                        payload: val,
+                        updated_at: new Date().toISOString()
+                    }).then(() => {});
+                }
             } else if (key === KEY_OTPS && val && typeof val === 'object') {
-                Object.entries(val).forEach(([ph, code]) => sbClient.from('otps').upsert({ phone: ph, otp: String(code) }).then(() => {}));
+                Object.entries(val).forEach(([ph, code]) => {
+                    sbClient.from('otps').upsert({ phone: ph, otp: String(code) }).then(() => {});
+                });
             }
         }
     }
@@ -733,6 +783,7 @@
 
             if (!error && Array.isArray(data)) {
                 data.forEach(row => {
+                    if (!row.data_key) return;
                     _memStore[row.data_key] = row.payload;
                     try {
                         localStorage.setItem(row.data_key, JSON.stringify(row.payload));
@@ -991,49 +1042,177 @@
         if (tabName === 'reports' && typeof renderReportsPage === 'function') renderReportsPage();
     }
 
+    // COMMON ROW MOVE & ACTION BUTTONS (EDIT + DELETE + UP + DOWN)
+    function moveMasterRow(suffix, idx, direction, rerenderFn) {
+        const list = getData(schoolDataKey(suffix), []);
+        const targetIdx = idx + direction;
+        if (!Array.isArray(list) || idx < 0 || idx >= list.length || targetIdx < 0 || targetIdx >= list.length) return;
+        const temp = list[idx];
+        list[idx] = list[targetIdx];
+        list[targetIdx] = temp;
+        setData(schoolDataKey(suffix), list);
+        if (typeof rerenderFn === 'function') rerenderFn();
+    }
+
+    function renderMasterRowActions(suffix, id, idx, totalCount, editFnName, deleteFnName, rerenderFnName) {
+        return `
+            <div class="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                <button type="button" onclick="${editFnName}(${id})" title="திருத்து" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold text-xs">✏️</button>
+                <button type="button" onclick="${deleteFnName}(${id})" title="நீக்கு" class="bg-red-100 hover:bg-red-200 text-red-700 px-1.5 py-0.5 rounded font-bold text-xs">🗑️</button>
+                <button type="button" onclick="moveMasterRow('${suffix}', ${idx}, -1, ${rerenderFnName})" ${idx === 0 ? 'disabled' : ''} title="மேலே நகர்த்து" class="bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-slate-800 px-1.5 py-0.5 rounded font-bold text-xs">⬆️</button>
+                <button type="button" onclick="moveMasterRow('${suffix}', ${idx}, 1, ${rerenderFnName})" ${idx === totalCount - 1 ? 'disabled' : ''} title="கீழே நகர்த்து" class="bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-slate-800 px-1.5 py-0.5 rounded font-bold text-xs">⬇️</button>
+            </div>
+        `;
+    }
+
+    // 1. TEACHERS
     function saveTeacher() {
+        const editId = document.getElementById('tchEditId').value;
         const fullName = document.getElementById('tchFullName').value.trim();
         const shortCode = document.getElementById('tchShortCode').value.trim().toUpperCase();
         const dept = document.getElementById('tchDept').value.trim();
         if (!fullName || !shortCode) return;
         const list = getData(schoolDataKey('teachers'), []);
-        list.unshift({ id: Date.now(), fullName, shortCode, dept });
+        if (editId) {
+            const idx = list.findIndex(t => String(t.id) === String(editId));
+            if (idx > -1) list[idx] = { ...list[idx], fullName, shortCode, dept };
+        } else {
+            list.unshift({ id: Date.now(), fullName, shortCode, dept });
+        }
         setData(schoolDataKey('teachers'), list);
-        document.getElementById('tchFullName').value = ''; document.getElementById('tchShortCode').value = ''; document.getElementById('tchDept').value = '';
+        cancelTeacherEdit();
         renderTeachersTable();
     }
-    function renderTeachersTable() {
-        document.getElementById('teachersTableBody').innerHTML = getData(schoolDataKey('teachers'), []).map((t, i) => `<tr class="border-b"><td class="p-2 border">${i+1}</td><td class="p-2 border font-bold">${t.shortCode}</td><td class="p-2 border">${t.fullName}</td><td class="p-2 border">${t.dept||'-'}</td><td class="p-2 border"><button onclick="deleteTeacher(${t.id})" class="bg-red-100 text-red-700 px-2 rounded text-xs">🗑️</button></td></tr>`).join('');
+    function editTeacher(id) {
+        const t = getData(schoolDataKey('teachers'), []).find(x => String(x.id) === String(id));
+        if (!t) return;
+        document.getElementById('tchEditId').value = t.id;
+        document.getElementById('tchFullName').value = t.fullName;
+        document.getElementById('tchShortCode').value = t.shortCode;
+        document.getElementById('tchDept').value = t.dept || '';
+        document.getElementById('tchSaveBtn').textContent = "💾 புதுப்பி";
+        document.getElementById('tchCancelBtn').classList.remove('hidden');
     }
-    function deleteTeacher(id) { setData(schoolDataKey('teachers'), getData(schoolDataKey('teachers'), []).filter(x => x.id !== id)); renderTeachersTable(); }
+    function cancelTeacherEdit() {
+        document.getElementById('tchEditId').value = '';
+        document.getElementById('tchFullName').value = '';
+        document.getElementById('tchShortCode').value = '';
+        document.getElementById('tchDept').value = '';
+        document.getElementById('tchSaveBtn').textContent = "➕ சேமி";
+        document.getElementById('tchCancelBtn').classList.add('hidden');
+    }
+    function renderTeachersTable() {
+        const list = getData(schoolDataKey('teachers'), []);
+        document.getElementById('teachersTableBody').innerHTML = list.map((t, idx) => `
+            <tr class="border-b">
+                <td class="p-2 border">${idx + 1}</td>
+                <td class="p-2 border font-bold text-blue-800">${t.shortCode}</td>
+                <td class="p-2 border font-semibold">${t.fullName}</td>
+                <td class="p-2 border">${t.dept || '-'}</td>
+                <td class="p-2 border">${renderMasterRowActions('teachers', t.id, idx, list.length, 'editTeacher', 'deleteTeacher', 'renderTeachersTable')}</td>
+            </tr>
+        `).join('');
+    }
+    function deleteTeacher(id) {
+        if (!confirm("நீக்க வேண்டுமா?")) return;
+        setData(schoolDataKey('teachers'), getData(schoolDataKey('teachers'), []).filter(x => String(x.id) !== String(id)));
+        renderTeachersTable();
+    }
 
+    // 2. CLASSES & SUBJECTS
     function saveClassMaster() {
+        const editId = document.getElementById('clsEditId').value;
         const className = document.getElementById('clsMasterName').value.trim();
         const medium = document.getElementById('clsMasterMedium').value;
         if (!className) return;
         const list = getData(schoolDataKey('classes_master'), []);
-        list.unshift({ id: Date.now(), className, medium });
+        if (editId) {
+            const idx = list.findIndex(c => String(c.id) === String(editId));
+            if (idx > -1) list[idx] = { ...list[idx], className, medium };
+        } else {
+            list.unshift({ id: Date.now(), className, medium });
+        }
         setData(schoolDataKey('classes_master'), list);
-        document.getElementById('clsMasterName').value = '';
+        cancelClassEdit();
         renderClassesAndSubjectsMaster();
     }
+    function editClassMaster(id) {
+        const c = getData(schoolDataKey('classes_master'), []).find(x => String(x.id) === String(id));
+        if (!c) return;
+        document.getElementById('clsEditId').value = c.id;
+        document.getElementById('clsMasterName').value = c.className;
+        document.getElementById('clsMasterMedium').value = c.medium;
+        document.getElementById('clsSaveBtn').textContent = "💾 புதுப்பி";
+        document.getElementById('clsCancelBtn').classList.remove('hidden');
+    }
+    function cancelClassEdit() {
+        document.getElementById('clsEditId').value = '';
+        document.getElementById('clsMasterName').value = '';
+        document.getElementById('clsSaveBtn').textContent = "➕ சேர்";
+        document.getElementById('clsCancelBtn').classList.add('hidden');
+    }
     function saveSubjectMaster() {
+        const editId = document.getElementById('subEditId').value;
         const fullName = document.getElementById('subFullName').value.trim().toUpperCase();
         const shortCode = document.getElementById('subShortCode').value.trim().toUpperCase();
         if (!fullName || !shortCode) return;
         const list = getData(schoolDataKey('subjects_master'), []);
-        list.unshift({ id: Date.now(), fullName, shortCode });
+        if (editId) {
+            const idx = list.findIndex(s => String(s.id) === String(editId));
+            if (idx > -1) list[idx] = { ...list[idx], fullName, shortCode };
+        } else {
+            list.unshift({ id: Date.now(), fullName, shortCode });
+        }
         setData(schoolDataKey('subjects_master'), list);
-        document.getElementById('subFullName').value = ''; document.getElementById('subShortCode').value = '';
+        cancelSubjectEdit();
         renderClassesAndSubjectsMaster();
     }
-    function renderClassesAndSubjectsMaster() {
-        document.getElementById('classMasterBody').innerHTML = getData(schoolDataKey('classes_master'), []).map(c => `<tr class="border-b"><td class="p-2 border font-bold">${c.className}</td><td class="p-2 border">${c.medium}</td><td class="p-2 border"><button onclick="deleteClassMaster(${c.id})" class="bg-red-100 text-red-700 px-2 rounded">🗑️</button></td></tr>`).join('');
-        document.getElementById('subjectMasterBody').innerHTML = getData(schoolDataKey('subjects_master'), []).map(s => `<tr class="border-b"><td class="p-2 border font-bold">${s.shortCode}</td><td class="p-2 border">${s.fullName}</td><td class="p-2 border"><button onclick="deleteSubjectMaster(${s.id})" class="bg-red-100 text-red-700 px-2 rounded">🗑️</button></td></tr>`).join('');
+    function editSubjectMaster(id) {
+        const s = getData(schoolDataKey('subjects_master'), []).find(x => String(x.id) === String(id));
+        if (!s) return;
+        document.getElementById('subEditId').value = s.id;
+        document.getElementById('subFullName').value = s.fullName;
+        document.getElementById('subShortCode').value = s.shortCode;
+        document.getElementById('subSaveBtn').textContent = "💾 புதுப்பி";
+        document.getElementById('subCancelBtn').classList.remove('hidden');
     }
-    function deleteClassMaster(id) { setData(schoolDataKey('classes_master'), getData(schoolDataKey('classes_master'), []).filter(x => x.id !== id)); renderClassesAndSubjectsMaster(); }
-    function deleteSubjectMaster(id) { setData(schoolDataKey('subjects_master'), getData(schoolDataKey('subjects_master'), []).filter(x => x.id !== id)); renderClassesAndSubjectsMaster(); }
+    function cancelSubjectEdit() {
+        document.getElementById('subEditId').value = '';
+        document.getElementById('subFullName').value = '';
+        document.getElementById('subShortCode').value = '';
+        document.getElementById('subSaveBtn').textContent = "➕ சேர்";
+        document.getElementById('subCancelBtn').classList.add('hidden');
+    }
+    function renderClassesAndSubjectsMaster() {
+        const classes = getData(schoolDataKey('classes_master'), []);
+        document.getElementById('classMasterBody').innerHTML = classes.map((c, idx) => `
+            <tr class="border-b">
+                <td class="p-2 border font-bold">${c.className}</td>
+                <td class="p-2 border">${c.medium}</td>
+                <td class="p-2 border">${renderMasterRowActions('classes_master', c.id, idx, classes.length, 'editClassMaster', 'deleteClassMaster', 'renderClassesAndSubjectsMaster')}</td>
+            </tr>
+        `).join('');
+        const subjects = getData(schoolDataKey('subjects_master'), []);
+        document.getElementById('subjectMasterBody').innerHTML = subjects.map((s, idx) => `
+            <tr class="border-b">
+                <td class="p-2 border font-bold text-emerald-800">${s.shortCode}</td>
+                <td class="p-2 border font-semibold">${s.fullName}</td>
+                <td class="p-2 border">${renderMasterRowActions('subjects_master', s.id, idx, subjects.length, 'editSubjectMaster', 'deleteSubjectMaster', 'renderClassesAndSubjectsMaster')}</td>
+            </tr>
+        `).join('');
+    }
+    function deleteClassMaster(id) {
+        if (!confirm("நீக்க வேண்டுமா?")) return;
+        setData(schoolDataKey('classes_master'), getData(schoolDataKey('classes_master'), []).filter(x => String(x.id) !== String(id)));
+        renderClassesAndSubjectsMaster();
+    }
+    function deleteSubjectMaster(id) {
+        if (!confirm("நீக்க வேண்டுமா?")) return;
+        setData(schoolDataKey('subjects_master'), getData(schoolDataKey('subjects_master'), []).filter(x => String(x.id) !== String(id)));
+        renderClassesAndSubjectsMaster();
+    }
 
+    // 3. STRENGTH
     function setupStrengthView() {
         const classes = getData(schoolDataKey('classes_master'), []);
         document.getElementById('strClassDropdown').innerHTML = classes.map(c => `<option value="${c.className}|${c.medium}">${c.className} (${c.medium})</option>`).join('');
@@ -1052,6 +1231,7 @@
         document.getElementById('strBEnd').value = bCount > 0 ? next + bCount - 1 : 0;
     }
     function saveStrength() {
+        const editId = document.getElementById('strEditId').value;
         const [className, medium] = (document.getElementById('strClassDropdown').value || '').split('|');
         if (!className) return;
         const gStart = parseInt(document.getElementById('strGStart').value) || 0, gEnd = parseInt(document.getElementById('strGEnd').value) || 0;
@@ -1059,15 +1239,65 @@
         const gCount = (gEnd >= gStart && gStart > 0) ? (gEnd - gStart + 1) : 0;
         const bCount = (bEnd >= bStart && bStart > 0) ? (bEnd - bStart + 1) : 0;
         const list = getData(schoolDataKey('strength'), []);
-        list.unshift({ id: Date.now(), className, medium, gStart, gEnd, gCount, bStart, bEnd, bCount });
+        if (editId) {
+            const idx = list.findIndex(x => String(x.id) === String(editId));
+            if (idx > -1) list[idx] = { ...list[idx], className, medium, gStart, gEnd, gCount, bStart, bEnd, bCount };
+        } else {
+            list.unshift({ id: Date.now(), className, medium, gStart, gEnd, gCount, bStart, bEnd, bCount });
+        }
         setData(schoolDataKey('strength'), list);
+        cancelStrengthEdit();
         renderStrengthTable();
     }
-    function renderStrengthTable() {
-        document.getElementById('strengthTableBody').innerHTML = getData(schoolDataKey('strength'), []).map(r => `<tr class="border-b"><td class="p-2 border font-bold">${r.className}</td><td class="p-2 border">${r.medium}</td><td class="p-2 border">${r.gCount>0?`${r.gStart}-${r.gEnd}`:'-'}</td><td class="p-2 border font-bold text-pink-700">${r.gCount}</td><td class="p-2 border">${r.bCount>0?`${r.bStart}-${r.bEnd}`:'-'}</td><td class="p-2 border font-bold text-blue-700">${r.bCount}</td><td class="p-2 border font-black">${r.gCount+r.bCount}</td><td class="p-2 border"><button onclick="deleteStrength(${r.id})" class="bg-red-100 text-red-700 px-2 rounded text-xs">🗑️</button></td></tr>`).join('');
+    function editStrength(id) {
+        const r = getData(schoolDataKey('strength'), []).find(x => String(x.id) === String(id));
+        if (!r) return;
+        document.getElementById('strEditId').value = r.id;
+        document.getElementById('strClassDropdown').value = `${r.className}|${r.medium}`;
+        document.getElementById('strGCount').value = r.gCount;
+        document.getElementById('strBCount').value = r.bCount;
+        document.getElementById('strBaseStart').value = r.gStart || r.bStart || '';
+        document.getElementById('strGStart').value = r.gStart;
+        document.getElementById('strGEnd').value = r.gEnd;
+        document.getElementById('strBStart').value = r.bStart;
+        document.getElementById('strBEnd').value = r.bEnd;
+        document.getElementById('strSaveBtn').textContent = "💾 புதுப்பி";
+        document.getElementById('strCancelBtn').classList.remove('hidden');
     }
-    function deleteStrength(id) { setData(schoolDataKey('strength'), getData(schoolDataKey('strength'), []).filter(x => x.id !== id)); renderStrengthTable(); }
+    function cancelStrengthEdit() {
+        document.getElementById('strEditId').value = '';
+        document.getElementById('strGCount').value = 0;
+        document.getElementById('strBCount').value = 0;
+        document.getElementById('strBaseStart').value = '';
+        document.getElementById('strGStart').value = '';
+        document.getElementById('strGEnd').value = '';
+        document.getElementById('strBStart').value = '';
+        document.getElementById('strBEnd').value = '';
+        document.getElementById('strSaveBtn').textContent = "➕ சேமி";
+        document.getElementById('strCancelBtn').classList.add('hidden');
+    }
+    function renderStrengthTable() {
+        const list = getData(schoolDataKey('strength'), []);
+        document.getElementById('strengthTableBody').innerHTML = list.map((r, idx) => `
+            <tr class="border-b">
+                <td class="p-2 border font-bold">${r.className}</td>
+                <td class="p-2 border">${r.medium}</td>
+                <td class="p-2 border">${r.gCount>0?`${r.gStart}-${r.gEnd}`:'-'}</td>
+                <td class="p-2 border font-bold text-pink-700">${r.gCount}</td>
+                <td class="p-2 border">${r.bCount>0?`${r.bStart}-${r.bEnd}`:'-'}</td>
+                <td class="p-2 border font-bold text-blue-700">${r.bCount}</td>
+                <td class="p-2 border font-black">${(parseInt(r.gCount)||0)+(parseInt(r.bCount)||0)}</td>
+                <td class="p-2 border">${renderMasterRowActions('strength', r.id, idx, list.length, 'editStrength', 'deleteStrength', 'renderStrengthTable')}</td>
+            </tr>
+        `).join('');
+    }
+    function deleteStrength(id) {
+        if (!confirm("நீக்க வேண்டுமா?")) return;
+        setData(schoolDataKey('strength'), getData(schoolDataKey('strength'), []).filter(x => String(x.id) !== String(id)));
+        renderStrengthTable();
+    }
 
+    // 4. ROOMS
     function renderRoomColRowInputs(existing = null) {
         const cols = Math.max(1, Math.min(8, parseInt(document.getElementById('rmCols').value) || 2));
         document.getElementById('roomColRowsContainer').innerHTML = Array.from({ length: cols }, (_, i) => `<div class="bg-slate-50 border rounded p-2 text-center"><label class="block text-[11px] font-bold">Col ${i+1}</label><input type="number" min="1" max="30" value="${existing?.[i] ?? 6}" oninput="recalcRoomMaxCapFromCols()" class="rm-col-row-inp w-20 border rounded p-1 text-center font-bold"></div>`).join('');
@@ -1078,6 +1308,7 @@
         document.getElementById('rmMaxCap').value = Array.from(document.querySelectorAll('.rm-col-row-inp')).reduce((s, i) => s + (parseInt(i.value) || 0), 0) * perBench;
     }
     function saveRoom() {
+        const editId = document.getElementById('rmEditId').value;
         const roomNo = document.getElementById('rmNo').value.trim();
         const cols = parseInt(document.getElementById('rmCols').value) || 2;
         const perBench = parseInt(document.getElementById('rmPerBench').value) || 2;
@@ -1085,16 +1316,57 @@
         const capacity = parseInt(document.getElementById('rmMaxCap').value) || (colRows.reduce((a, b) => a + b, 0) * perBench);
         if (!roomNo) return;
         const rooms = getData(schoolDataKey('rooms'), []);
-        rooms.unshift({ id: Date.now(), roomNo, cols, colRows, perBench, capacity });
+        if (editId) {
+            const idx = rooms.findIndex(r => String(r.id) === String(editId));
+            if (idx > -1) rooms[idx] = { ...rooms[idx], roomNo, cols, colRows, perBench, capacity };
+        } else {
+            rooms.push({ id: Date.now(), roomNo, cols, colRows, perBench, capacity });
+        }
         setData(schoolDataKey('rooms'), rooms);
-        document.getElementById('rmNo').value = '';
+        cancelRoomEdit();
         renderRoomsTable();
     }
-    function renderRoomsTable() {
-        document.getElementById('roomsTableBody').innerHTML = getData(schoolDataKey('rooms'), []).map(r => `<tr class="border-b"><td class="p-2 border font-bold">${r.roomNo}</td><td class="p-2 border">${r.cols}</td><td class="p-2 border text-xs">${(r.colRows||[]).join('+')}</td><td class="p-2 border">${r.perBench||2}</td><td class="p-2 border font-bold text-emerald-700">${r.capacity}</td><td class="p-2 border"><button onclick="deleteRoom(${r.id})" class="bg-red-100 text-red-700 px-2 rounded text-xs">🗑️</button></td></tr>`).join('');
+    function editRoom(id) {
+        const r = getData(schoolDataKey('rooms'), []).find(x => String(x.id) === String(id));
+        if (!r) return;
+        document.getElementById('rmEditId').value = r.id;
+        document.getElementById('rmNo').value = r.roomNo;
+        document.getElementById('rmCols').value = r.cols;
+        document.getElementById('rmPerBench').value = r.perBench || 2;
+        renderRoomColRowInputs(r.colRows || Array(r.cols).fill(r.rows || 6));
+        document.getElementById('rmMaxCap').value = r.capacity;
+        document.getElementById('rmSaveBtn').textContent = "💾 புதுப்பி";
+        document.getElementById('rmCancelBtn').classList.remove('hidden');
     }
-    function deleteRoom(id) { setData(schoolDataKey('rooms'), getData(schoolDataKey('rooms'), []).filter(x => x.id !== id)); renderRoomsTable(); }
+    function cancelRoomEdit() {
+        document.getElementById('rmEditId').value = '';
+        document.getElementById('rmNo').value = '';
+        document.getElementById('rmCols').value = 2;
+        document.getElementById('rmPerBench').value = 2;
+        renderRoomColRowInputs([6, 6]);
+        document.getElementById('rmSaveBtn').textContent = "➕ சேமி";
+        document.getElementById('rmCancelBtn').classList.add('hidden');
+    }
+    function renderRoomsTable() {
+        const rooms = getData(schoolDataKey('rooms'), []);
+        document.getElementById('roomsTableBody').innerHTML = rooms.map((r, idx) => `
+            <tr class="border-b">
+                <td class="p-2 border font-bold">${r.roomNo}</td>
+                <td class="p-2 border">${r.cols}</td>
+                <td class="p-2 border text-xs">${(r.colRows||[]).join('+')}</td>
+                <td class="p-2 border">${r.perBench||2}</td>
+                <td class="p-2 border font-bold text-emerald-700">${r.capacity}</td>
+                <td class="p-2 border">${renderMasterRowActions('rooms', r.id, idx, rooms.length, 'editRoom', 'deleteRoom', 'renderRoomsTable')}</td>
+            </tr>
+        `).join('');
+    }
+    function deleteRoom(id) {
+        if (!confirm("நீக்க வேண்டுமா?")) return;
+        setData(schoolDataKey('rooms'), getData(schoolDataKey('rooms'), []).filter(x => String(x.id) !== String(id)));
+        renderRoomsTable();
+    }
 
+    // 5. TIMETABLE
     function setupTimetableView() {
         const subjects = getData(schoolDataKey('subjects_master'), []);
         document.getElementById('ttSubjectDropdown').innerHTML = subjects.map(s => `<option value="${s.shortCode}|${s.fullName}">${s.shortCode} - ${s.fullName}</option>`).join('');
@@ -1103,6 +1375,7 @@
         renderTimetableTable();
     }
     function saveTimetable() {
+        const editId = document.getElementById('ttEditId').value;
         const title = document.getElementById('ttTitle').value.trim();
         const date = document.getElementById('ttDate').value;
         const session = document.getElementById('ttSession').value;
@@ -1110,14 +1383,52 @@
         const selected = Array.from(document.querySelectorAll('.tt-cls-cb:checked')).map(cb => cb.value);
         if (!date || !subjectCode || !selected.length) return;
         const tt = getData(schoolDataKey('timetable'), []);
-        tt.unshift(...selected.map((className, i) => ({ id: Date.now() + i, title, date, session, className, subjectCode, subjectFull })));
+        if (editId) {
+            const idx = tt.findIndex(x => String(x.id) === String(editId));
+            if (idx > -1) tt[idx] = { ...tt[idx], title, date, session, className: selected[0], subjectCode, subjectFull };
+        } else {
+            tt.unshift(...selected.map((className, i) => ({ id: Date.now() + i, title, date, session, className, subjectCode, subjectFull })));
+        }
         setData(schoolDataKey('timetable'), tt);
+        cancelTimetableEdit();
         renderTimetableTable();
     }
-    function renderTimetableTable() {
-        document.getElementById('timetableBody').innerHTML = getData(schoolDataKey('timetable'), []).map(t => `<tr class="border-b"><td class="p-2 border">${t.title}</td><td class="p-2 border font-bold">${t.date}</td><td class="p-2 border">${t.session}</td><td class="p-2 border font-bold">${t.className}</td><td class="p-2 border text-blue-800">${t.subjectCode}</td><td class="p-2 border"><button onclick="deleteTimetable(${t.id})" class="bg-red-100 text-red-700 px-2 rounded text-xs">🗑️</button></td></tr>`).join('');
+    function editTimetable(id) {
+        const t = getData(schoolDataKey('timetable'), []).find(x => String(x.id) === String(id));
+        if (!t) return;
+        document.getElementById('ttEditId').value = t.id;
+        document.getElementById('ttTitle').value = t.title;
+        document.getElementById('ttDate').value = t.date;
+        document.getElementById('ttSession').value = t.session;
+        document.getElementById('ttSubjectDropdown').value = `${t.subjectCode}|${t.subjectFull}`;
+        document.querySelectorAll('.tt-cls-cb').forEach(cb => cb.checked = (cb.value === t.className));
+        document.getElementById('ttSaveBtn').textContent = "💾 புதுப்பி";
+        document.getElementById('ttCancelBtn').classList.remove('hidden');
     }
-    function deleteTimetable(id) { setData(schoolDataKey('timetable'), getData(schoolDataKey('timetable'), []).filter(x => x.id !== id)); renderTimetableTable(); }
+    function cancelTimetableEdit() {
+        document.getElementById('ttEditId').value = '';
+        document.querySelectorAll('.tt-cls-cb').forEach(cb => cb.checked = false);
+        document.getElementById('ttSaveBtn').textContent = "➕ அட்டவணையில் சேர்";
+        document.getElementById('ttCancelBtn').classList.add('hidden');
+    }
+    function renderTimetableTable() {
+        const tt = getData(schoolDataKey('timetable'), []);
+        document.getElementById('timetableBody').innerHTML = tt.map((t, idx) => `
+            <tr class="border-b">
+                <td class="p-2 border">${t.title}</td>
+                <td class="p-2 border font-bold">${t.date}</td>
+                <td class="p-2 border">${t.session}</td>
+                <td class="p-2 border font-bold">${t.className}</td>
+                <td class="p-2 border text-blue-800">${t.subjectCode}</td>
+                <td class="p-2 border">${renderMasterRowActions('timetable', t.id, idx, tt.length, 'editTimetable', 'deleteTimetable', 'renderTimetableTable')}</td>
+            </tr>
+        `).join('');
+    }
+    function deleteTimetable(id) {
+        if (!confirm("நீக்க வேண்டுமா?")) return;
+        setData(schoolDataKey('timetable'), getData(schoolDataKey('timetable'), []).filter(x => String(x.id) !== String(id)));
+        renderTimetableTable();
+    }
 
     function updateSchoolProfile() {
         const newName = document.getElementById('setSchoolName').value.trim();
