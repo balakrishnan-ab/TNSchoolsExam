@@ -109,7 +109,8 @@ function refreshRoomPillStyles() {
 }
 
 function onRoomCheckboxToggle() {
-    document.getElementById('allocRoomCount').value = document.querySelectorAll('.alloc-rm-cb:checked').length;
+    const cntEl = document.getElementById('allocRoomCount');
+    if (cntEl) cntEl.value = document.querySelectorAll('.alloc-rm-cb:checked').length;
     refreshRoomPillStyles();
     initAllocationMatrix();
 }
@@ -117,13 +118,14 @@ function onRoomCheckboxToggle() {
 function toggleAllAllocRooms(flag) {
     const cbs = document.querySelectorAll('.alloc-rm-cb');
     cbs.forEach(cb => cb.checked = flag);
-    document.getElementById('allocRoomCount').value = flag ? cbs.length : 0;
+    const cntEl = document.getElementById('allocRoomCount');
+    if (cntEl) cntEl.value = flag ? cbs.length : 0;
     refreshRoomPillStyles();
     initAllocationMatrix();
 }
 
 function applyRoomCountSelection() {
-    const count = Math.max(0, parseInt(document.getElementById('allocRoomCount').value) || 0);
+    const count = Math.max(0, parseInt(document.getElementById('allocRoomCount')?.value) || 0);
     const cbs = document.querySelectorAll('.alloc-rm-cb');
     cbs.forEach((cb, i) => cb.checked = (i < count));
     refreshRoomPillStyles();
@@ -148,10 +150,14 @@ function initAllocationMatrix() {
     const examVal = document.getElementById('allocExamSelect')?.value || '';
     if (!examVal) {
         matrixColumns = [];
-        document.getElementById('statGirls').textContent = '0';
-        document.getElementById('statBoys').textContent = '0';
-        document.getElementById('statTotal').textContent = '0';
-        document.getElementById('statCap').textContent = getActiveRooms().reduce((a, r) => a + (parseInt(r.capacity) || 0), 0);
+        const gEl = document.getElementById('statGirls');
+        const bEl = document.getElementById('statBoys');
+        const tEl = document.getElementById('statTotal');
+        const cEl = document.getElementById('statCap');
+        if (gEl) gEl.textContent = '0';
+        if (bEl) bEl.textContent = '0';
+        if (tEl) tEl.textContent = '0';
+        if (cEl) cEl.textContent = getActiveRooms().reduce((a, r) => a + (parseInt(r.capacity) || 0), 0);
         renderMatrixTable();
         return;
     }
@@ -261,13 +267,18 @@ function initAllocationMatrix() {
 
     const totCap = activeRooms.reduce((acc, r) => acc + (parseInt(r.capacity) || 0), 0);
     const grandStu = totGirls + totBoys;
-    document.getElementById('statGirls').textContent = totGirls;
-    document.getElementById('statBoys').textContent = totBoys;
-    document.getElementById('statTotal').textContent = grandStu;
+    const gEl = document.getElementById('statGirls');
+    const bEl = document.getElementById('statBoys');
+    const tEl = document.getElementById('statTotal');
     const capEl = document.getElementById('statCap');
     const capBox = document.getElementById('statCapBox');
-    capEl.textContent = totCap;
-    if (capBox) {
+
+    if (gEl) gEl.textContent = totGirls;
+    if (bEl) bEl.textContent = totBoys;
+    if (tEl) tEl.textContent = grandStu;
+    if (capEl) capEl.textContent = totCap;
+
+    if (capBox && capEl) {
         if (totCap < grandStu) {
             capBox.className = "bg-red-50 border-2 border-red-400 rounded-lg p-1.5 flex flex-col justify-center";
             capEl.className = "text-red-700";
@@ -288,6 +299,10 @@ function initAllocationMatrix() {
 }
 
 function renderMatrixTable() {
+    const headEl = document.getElementById('matrixHead');
+    const bodyEl = document.getElementById('matrixBody');
+    if (!headEl || !bodyEl) return;
+
     const activeRooms = getActiveRooms();
     const girlsCols = matrixColumns.filter(c => c.gender === 'Girls');
     const boysCols = matrixColumns.filter(c => c.gender === 'Boys');
@@ -310,7 +325,7 @@ function renderMatrixTable() {
         `;
     }
 
-    document.getElementById('matrixHead').innerHTML = `
+    headEl.innerHTML = `
         <tr class="bg-slate-200 font-bold">
             <th rowspan="3" class="sticky-room-col bg-slate-200 border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:46px; min-width:46px;">Room</th>
             <th rowspan="3" class="border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:48px;">Cap</th>
@@ -339,7 +354,7 @@ function renderMatrixTable() {
         </tr>
     `;
 
-    document.getElementById('matrixBody').innerHTML = activeRooms.map(rm => {
+    bodyEl.innerHTML = activeRooms.map(rm => {
         let rowSum = 0;
         const cells = matrixColumns.map(col => {
             const val = parseInt(matrixState[rm.roomNo]?.[col.key]) || 0;
@@ -511,8 +526,13 @@ async function saveCurrentSeatingPlan(isUpdateExisting = false) {
     }
     const [selDate, selSess, selTitle] = examVal.split('|');
 
-    await pullSchoolWorkspaceFromCloud(currentSchool.id);
+    if (typeof pullSchoolWorkspaceFromCloud === 'function' && currentSchool?.id) {
+        await pullSchoolWorkspaceFromCloud(currentSchool.id);
+    }
     let savedPlans = getData(schoolDataKey('saved_seating'), []);
+
+    const shortSubEl = document.getElementById('useShortSubjectPrint');
+    const shortTchEl = document.getElementById('useShortTeacherPrint');
 
     if (isUpdateExisting && currentLoadedPlanId) {
         const idx = savedPlans.findIndex(p => p.id === currentLoadedPlanId);
@@ -526,8 +546,8 @@ async function saveCurrentSeatingPlan(isUpdateExisting = false) {
                 activeRoomNos: getActiveRooms().map(r => r.roomNo),
                 matrixState: JSON.parse(JSON.stringify(matrixState)),
                 benchOrderMode: document.querySelector('input[name="benchOrderMode"]:checked')?.value || 'interleave',
-                useShortSub: Boolean(document.getElementById('useShortSubjectPrint')?.checked),
-                useShortTch: Boolean(document.getElementById('useShortTeacherPrint')?.checked),
+                useShortSub: shortSubEl ? Boolean(shortSubEl.checked) : true,
+                useShortTch: shortTchEl ? Boolean(shortTchEl.checked) : true,
                 roomVisualData: JSON.parse(JSON.stringify(window.roomVisualData))
             };
             setData(schoolDataKey('saved_seating'), savedPlans);
@@ -558,8 +578,8 @@ async function saveCurrentSeatingPlan(isUpdateExisting = false) {
         activeRoomNos: getActiveRooms().map(r => r.roomNo),
         matrixState: JSON.parse(JSON.stringify(matrixState)),
         benchOrderMode: document.querySelector('input[name="benchOrderMode"]:checked')?.value || 'interleave',
-        useShortSub: Boolean(document.getElementById('useShortSubjectPrint')?.checked),
-        useShortTch: Boolean(document.getElementById('useShortTeacherPrint')?.checked),
+        useShortSub: shortSubEl ? Boolean(shortSubEl.checked) : true,
+        useShortTch: shortTchEl ? Boolean(shortTchEl.checked) : true,
         roomVisualData: JSON.parse(JSON.stringify(window.roomVisualData))
     };
 
@@ -572,7 +592,9 @@ async function saveCurrentSeatingPlan(isUpdateExisting = false) {
 async function refreshSavedPlansView() {
     const container = document.getElementById('savedPlansContainer');
     if (container) container.innerHTML = `<div class="text-center text-sm text-slate-500 py-6">⏳ Cloud-லிருந்து சேமிக்கப்பட்ட அமைப்புகள் பெறப்படுகின்றன...</div>`;
-    await pullSchoolWorkspaceFromCloud(currentSchool.id);
+    if (typeof pullSchoolWorkspaceFromCloud === 'function' && currentSchool?.id) {
+        await pullSchoolWorkspaceFromCloud(currentSchool.id);
+    }
 
     const savedPlans = getData(schoolDataKey('saved_seating'), []);
     const filterSel = document.getElementById('savedFilterSession');
@@ -611,7 +633,7 @@ function renderSavedPlansList() {
             <div class="border-2 border-slate-200 hover:border-blue-400 rounded-xl p-4 bg-white shadow-sm flex flex-wrap justify-between items-center gap-4">
                 <div class="space-y-1">
                     <div class="text-base font-extrabold text-blue-950">📋 ${p.planName}</div>
-                    <div class="text-xs font-semibold text-slate-700">${p.title}</div>
+                    <div class="text-xs font-semibold text-slate-700">${p.title || ''}</div>
                     <div class="text-xs text-slate-600">
                         🏫 அறைகள்: <b>${roomsList || '-'}</b> &nbsp;|&nbsp; 👥 மொத்த மாணவர்கள்: <b>${totalStudents}</b> &nbsp;|&nbsp; 🕒 ${p.updatedAt || p.savedAt || ''}
                     </div>
@@ -659,7 +681,8 @@ function loadSavedSeatingPlan(planId, autoPrint = false) {
     cbs.forEach(cb => {
         cb.checked = (plan.activeRoomNos || []).includes(cb.value);
     });
-    document.getElementById('allocRoomCount').value = (plan.activeRoomNos || []).length || 1;
+    const rmCntEl = document.getElementById('allocRoomCount');
+    if (rmCntEl) rmCntEl.value = (plan.activeRoomNos || []).length || 1;
     refreshRoomPillStyles();
 
     initAllocationMatrix();
@@ -672,8 +695,10 @@ function loadSavedSeatingPlan(planId, autoPrint = false) {
         const rad = document.querySelector(`input[name="benchOrderMode"][value="${plan.benchOrderMode}"]`);
         if (rad) rad.checked = true;
     }
-    if (typeof plan.useShortSub === 'boolean') document.getElementById('useShortSubjectPrint').checked = plan.useShortSub;
-    if (typeof plan.useShortTch === 'boolean') document.getElementById('useShortTeacherPrint').checked = plan.useShortTch;
+    const shortSubEl = document.getElementById('useShortSubjectPrint');
+    const shortTchEl = document.getElementById('useShortTeacherPrint');
+    if (shortSubEl && typeof plan.useShortSub === 'boolean') shortSubEl.checked = plan.useShortSub;
+    if (shortTchEl && typeof plan.useShortTch === 'boolean') shortTchEl.checked = plan.useShortTch;
 
     generateFinalOutputs();
 
@@ -903,214 +928,278 @@ function toggleQpSummaryVisibility() {
     document.getElementById('qpSummaryPrintWrapper')?.classList.toggle('hidden', !(cb && cb.checked));
 }
 
+// ---------------------------------------------------------
+// SAFE GENERATE FINAL OUTPUTS (WORKS EVEN WITHOUT OPTIONAL CHECKBOXES)
+// ---------------------------------------------------------
 function generateFinalOutputs() {
-    togglePrintTwoRoomsPerPage();
-    updateSavedPlanIndicator(null);
-    const examVal = document.getElementById('allocExamSelect').value;
-    if (!examVal) return;
-    const [selDate, selSess, selTitle] = examVal.split('|');
-    const activeRooms = getActiveRooms();
-    const benchOrderMode = document.querySelector('input[name="benchOrderMode"]:checked')?.value || 'interleave';
-    const useShortSub = document.getElementById('useShortSubjectPrint').checked;
+    try {
+        togglePrintTwoRoomsPerPage();
+        updateSavedPlanIndicator(null);
 
-    const runningRoll = {};
-    matrixColumns.forEach(c => runningRoll[c.key] = c.startRoll);
+        const examSel = document.getElementById('allocExamSelect');
+        const examVal = examSel ? examSel.value : '';
+        if (!examVal) {
+            alert("முதலில் தேதி & வேளையைத் தேர்ந்தெடுக்கவும்.");
+            return;
+        }
 
-    const summaryGroups = [];
-    const roomSeatMap = {};
-    lastGeneratedSummary = [];
+        const parts = examVal.split('|');
+        const selDate = parts[0] || '';
+        const selSess = parts[1] || '';
+        const selTitle = parts[2] || (typeof getCurrentExamCycleObj === 'function' ? (getCurrentExamCycleObj()?.title || '') : '');
 
-    activeRooms.forEach(rm => {
-        const items = [];
-        let roomTotal = 0;
-        roomSeatMap[rm.roomNo] = [];
-        matrixColumns.forEach(col => {
-            const cnt = parseInt(matrixState[rm.roomNo]?.[col.key]) || 0;
-            if (cnt > 0) {
-                const st = runningRoll[col.key];
-                const en = st + cnt - 1;
-                runningRoll[col.key] = en + 1;
-                roomTotal += cnt;
-                const subjDisplay = useShortSub ? col.subjectCode : col.subjectFull;
-                const gradeMatch = col.classLabel.match(/^(\d+)/);
-                const gradePrefix = gradeMatch ? gradeMatch[1] + "th" : col.classLabel.split('-')[0];
-                const medMatch = col.classLabel.match(/\(([^)]+)\)/);
-                const qpKey = `${gradePrefix} ${subjDisplay}${medMatch ? '(' + medMatch[1] + ')' : ''}`;
-                const rec = { room: rm.roomNo, classLabel: col.classLabel, subject: subjDisplay, qpKey, gender: col.gender, start: st, end: en, count: cnt };
-                items.push(rec);
-                lastGeneratedSummary.push(rec);
-                for (let rNum = st; rNum <= en; rNum++) {
-                    roomSeatMap[rm.roomNo].push({ roll: rNum, grade: extractGradeKey(col.classLabel), classLabel: col.classLabel, subject: subjDisplay, gender: col.gender });
+        const activeRooms = getActiveRooms();
+        if (!activeRooms.length) {
+            alert("குறைந்தது ஒரு அறையையாவது தேர்ந்தெடுக்கவும்.");
+            return;
+        }
+
+        const benchOrderMode = document.querySelector('input[name="benchOrderMode"]:checked')?.value || 'interleave';
+        const useShortSubEl = document.getElementById('useShortSubjectPrint');
+        const useShortSub = useShortSubEl ? Boolean(useShortSubEl.checked) : true;
+
+        const runningRoll = {};
+        matrixColumns.forEach(c => {
+            runningRoll[c.key] = parseInt(c.startRoll, 10) || 1;
+        });
+
+        const summaryGroups = [];
+        const roomSeatMap = {};
+        lastGeneratedSummary = [];
+
+        activeRooms.forEach(rm => {
+            const items = [];
+            let roomTotal = 0;
+            roomSeatMap[rm.roomNo] = [];
+
+            matrixColumns.forEach(col => {
+                const cnt = parseInt(matrixState[rm.roomNo]?.[col.key], 10) || 0;
+                if (cnt > 0) {
+                    const st = runningRoll[col.key];
+                    const en = st + cnt - 1;
+                    runningRoll[col.key] = en + 1;
+                    roomTotal += cnt;
+
+                    const subjDisplay = useShortSub ? (col.subjectCode || col.subjectFull || '') : (col.subjectFull || col.subjectCode || '');
+                    const gradeMatch = String(col.classLabel || '').match(/^(\d+)/);
+                    const gradePrefix = gradeMatch ? gradeMatch[1] + "th" : String(col.classLabel || '').split('-')[0];
+                    const medMatch = String(col.classLabel || '').match(/\(([^)]+)\)/);
+                    const qpKey = `${gradePrefix} ${subjDisplay}${medMatch ? '(' + medMatch[1] + ')' : ''}`;
+
+                    const rec = {
+                        room: rm.roomNo,
+                        classLabel: col.classLabel,
+                        subject: subjDisplay,
+                        qpKey,
+                        gender: col.gender,
+                        start: st,
+                        end: en,
+                        count: cnt
+                    };
+                    items.push(rec);
+                    lastGeneratedSummary.push(rec);
+
+                    for (let rNum = st; rNum <= en; rNum++) {
+                        roomSeatMap[rm.roomNo].push({
+                            roll: rNum,
+                            grade: extractGradeKey(col.classLabel),
+                            classLabel: col.classLabel,
+                            subject: subjDisplay,
+                            gender: col.gender
+                        });
+                    }
                 }
+            });
+
+            if (items.length > 0) {
+                summaryGroups.push({ roomNo: rm.roomNo, roomTotal, items });
             }
         });
-        if (items.length > 0) summaryGroups.push({ roomNo: rm.roomNo, roomTotal, items });
-    });
 
-    let grandTotal = 0;
-    summaryGroups.forEach(grp => {
-        grp.qpBreakdown = {};
-        grp.items.forEach(it => { grp.qpBreakdown[it.qpKey] = (grp.qpBreakdown[it.qpKey] || 0) + it.count; });
-    });
+        if (summaryGroups.length === 0) {
+            alert("அறைகளில் மாணவர் எண்ணிக்கை '0' ஆக உள்ளது. முதலில் எண்ணிக்கையை நிரப்பவும் (அல்லது '⚡ தானாக நிரப்பு' அழுத்தவும்).");
+            return;
+        }
 
-    const dispDate = formatDisplayDate(selDate);
-    const studentRowsHtml = summaryGroups.map(grp => {
-        grandTotal += grp.roomTotal;
-        return grp.items.map((it, idx) => `
-            <tr>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black bg-slate-100">${grp.roomNo}</td>` : ''}
-                <td class="print-data-cell font-extrabold">${it.classLabel}</td>
-                <td class="print-data-cell font-black">${it.subject}</td>
-                <td class="print-data-cell font-bold">${it.gender}</td>
-                <td class="print-roll-num font-black">${it.start}</td>
-                <td class="print-roll-num font-black">${it.end}</td>
-                <td class="print-data-cell font-black">${it.count}</td>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black bg-slate-50">${grp.roomTotal}</td>` : ''}
-            </tr>
-        `).join('');
-    }).join('');
+        let grandTotal = 0;
+        summaryGroups.forEach(grp => {
+            grp.qpBreakdown = {};
+            grp.items.forEach(it => {
+                grp.qpBreakdown[it.qpKey] = (grp.qpBreakdown[it.qpKey] || 0) + it.count;
+            });
+        });
 
-    const committeeRowsHtml = summaryGroups.map(grp => {
-        const qpLines = Object.entries(grp.qpBreakdown).map(([k, v]) => `<div><b>${k}</b> = <u>${v}</u></div>`).join('');
-        return grp.items.map((it, idx) => `
-            <tr>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black bg-slate-100">${grp.roomNo}</td>` : ''}
-                <td class="print-data-cell font-extrabold">${it.classLabel}</td>
-                <td class="print-data-cell font-black">${it.subject}</td>
-                <td class="print-data-cell font-bold">${it.gender}</td>
-                <td class="print-roll-num font-black">${it.start}</td>
-                <td class="print-roll-num font-black">${it.end}</td>
-                <td class="print-data-cell font-black">${it.count}</td>
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black bg-slate-50">${grp.roomTotal}</td>` : ''}
-                ${idx === 0 ? `<td rowspan="${grp.items.length}" style="text-align:left; background:#f8fafc;">${qpLines} (மொத்தம்: <b>${grp.roomTotal}</b>)</td>` : ''}
-            </tr>
-        `).join('');
-    }).join('');
+        const dispDate = formatDisplayDate(selDate);
+        const studentRowsHtml = summaryGroups.map(grp => {
+            grandTotal += grp.roomTotal;
+            return grp.items.map((it, idx) => `
+                <tr>
+                    ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black bg-slate-100">${grp.roomNo}</td>` : ''}
+                    <td class="print-data-cell font-extrabold">${it.classLabel}</td>
+                    <td class="print-data-cell font-black">${it.subject}</td>
+                    <td class="print-data-cell font-bold">${it.gender}</td>
+                    <td class="print-roll-num font-black">${it.start}</td>
+                    <td class="print-roll-num font-black">${it.end}</td>
+                    <td class="print-data-cell font-black">${it.count}</td>
+                    ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black bg-slate-50">${grp.roomTotal}</td>` : ''}
+                </tr>
+            `).join('');
+        }).join('');
 
-    const examBannerHtml = `
-        <div class="border-b-2 border-black pb-1 mb-1">
-            <h2 class="text-center text-base md:text-lg font-extrabold uppercase">${currentSchool.name}</h2>
-            <div style="display:grid; grid-template-columns: 1fr auto 1fr;" class="text-xs md:text-sm font-extrabold">
-                <div class="text-left">தேதி : ${dispDate}</div>
-                <div class="text-center font-black">${selTitle}</div>
-                <div class="text-right">வேளை : ${selSess}</div>
+        const committeeRowsHtml = summaryGroups.map(grp => {
+            const qpLines = Object.entries(grp.qpBreakdown).map(([k, v]) => `<div><b>${k}</b> = <u>${v}</u></div>`).join('');
+            return grp.items.map((it, idx) => `
+                <tr>
+                    ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-no font-black bg-slate-100">${grp.roomNo}</td>` : ''}
+                    <td class="print-data-cell font-extrabold">${it.classLabel}</td>
+                    <td class="print-data-cell font-black">${it.subject}</td>
+                    <td class="print-data-cell font-bold">${it.gender}</td>
+                    <td class="print-roll-num font-black">${it.start}</td>
+                    <td class="print-roll-num font-black">${it.end}</td>
+                    <td class="print-data-cell font-black">${it.count}</td>
+                    ${idx === 0 ? `<td rowspan="${grp.items.length}" class="print-room-total font-black bg-slate-50">${grp.roomTotal}</td>` : ''}
+                    ${idx === 0 ? `<td rowspan="${grp.items.length}" style="text-align:left; background:#f8fafc;">${qpLines} (மொத்தம்: <b>${grp.roomTotal}</b>)</td>` : ''}
+                </tr>
+            `).join('');
+        }).join('');
+
+        const schoolTitle = (typeof currentSchool !== 'undefined' && currentSchool?.name) ? currentSchool.name : '';
+        const examBannerHtml = `
+            <div class="border-b-2 border-black pb-1 mb-1">
+                <h2 class="text-center text-base md:text-lg font-extrabold uppercase">${schoolTitle}</h2>
+                <div style="display:grid; grid-template-columns: 1fr auto 1fr;" class="text-xs md:text-sm font-extrabold">
+                    <div class="text-left">தேதி : ${dispDate}</div>
+                    <div class="text-center font-black">${selTitle}</div>
+                    <div class="text-right">வேளை : ${selSess}</div>
+                </div>
             </div>
-        </div>
-    `;
+        `;
 
-    document.getElementById('printableNoticeBoard').innerHTML = `
-        <div class="print-sheet-page print-compact-card pb-1 mb-2">
-            ${examBannerHtml}
-            <table class="official-tbl">
-                <colgroup><col><col><col><col><col><col><col><col></colgroup>
-                <thead><tr><th>Room</th><th>Class</th><th>Sub</th><th>Gender</th><th>Start</th><th>End</th><th>Cnt</th><th>Room Tot</th></tr></thead>
-                <tbody>
-                    ${studentRowsHtml}
-                    <tr class="bg-slate-100 font-black"><td colspan="6" style="text-align:right;">மொத்த எண்ணிக்கை:</td><td>${grandTotal}</td><td>${grandTotal}</td></tr>
-                </tbody>
-            </table>
-        </div>
-        <div class="print-sheet-page page-break print-compact-card pt-0.5">
-            ${examBannerHtml}
-            <table class="official-tbl">
-                <colgroup><col><col><col><col><col><col><col><col><col></colgroup>
-                <thead><tr><th>Room</th><th>Class</th><th>Sub</th><th>Gender</th><th>Start</th><th>End</th><th>Cnt</th><th>Room Tot</th><th>QP Count</th></tr></thead>
-                <tbody>
-                    ${committeeRowsHtml}
-                    <tr class="bg-slate-100 font-black"><td colspan="6" style="text-align:right;">மொத்த எண்ணிக்கை:</td><td>${grandTotal}</td><td>${grandTotal}</td><td>மொத்தம்: ${grandTotal}</td></tr>
-                </tbody>
-            </table>
-        </div>
-    `;
+        const noticeEl = document.getElementById('printableNoticeBoard');
+        if (noticeEl) {
+            noticeEl.innerHTML = `
+                <div class="print-sheet-page print-compact-card pb-1 mb-2">
+                    ${examBannerHtml}
+                    <table class="official-tbl">
+                        <colgroup><col><col><col><col><col><col><col><col></colgroup>
+                        <thead><tr><th>Room</th><th>Class</th><th>Sub</th><th>Gender</th><th>Start</th><th>End</th><th>Cnt</th><th>Room Tot</th></tr></thead>
+                        <tbody>
+                            ${studentRowsHtml}
+                            <tr class="bg-slate-100 font-black"><td colspan="6" style="text-align:right;">மொத்த எண்ணிக்கை:</td><td>${grandTotal}</td><td>${grandTotal}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="print-sheet-page page-break print-compact-card pt-0.5">
+                    ${examBannerHtml}
+                    <table class="official-tbl">
+                        <colgroup><col><col><col><col><col><col><col><col><col></colgroup>
+                        <thead><tr><th>Room</th><th>Class</th><th>Sub</th><th>Gender</th><th>Start</th><th>End</th><th>Cnt</th><th>Room Tot</th><th>QP Count</th></tr></thead>
+                        <tbody>
+                            ${committeeRowsHtml}
+                            <tr class="bg-slate-100 font-black"><td colspan="6" style="text-align:right;">மொத்த எண்ணிக்கை:</td><td>${grandTotal}</td><td>${grandTotal}</td><td>மொத்தம்: ${grandTotal}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
 
-    applyPrintMasterConfigToDOM();
+        applyPrintMasterConfigToDOM();
 
-    window.roomVisualData = {};
-    window.selectedSeatSwap = null;
+        window.roomVisualData = {};
+        window.selectedSeatSwap = null;
 
-    activeRooms.forEach(rm => {
-        const students = roomSeatMap[rm.roomNo] || [];
-        if (!students.length) return;
-        const perBench = rm.perBench || 2;
-        const cRows = rm.colRows || Array(rm.cols).fill(rm.rows || 6);
-        const ordered = [...students];
-        const configuredBenches = cRows.reduce((a, b) => a + b, 0);
-        const neededBenches = Math.ceil(ordered.length / perBench);
-        const laneLists = Array.from({ length: perBench }, () => []);
+        activeRooms.forEach(rm => {
+            const students = roomSeatMap[rm.roomNo] || [];
+            if (!students.length) return;
+            const perBench = parseInt(rm.perBench, 10) || 2;
+            const colsCnt = parseInt(rm.cols, 10) || 2;
+            const cRows = Array.isArray(rm.colRows) && rm.colRows.length ? rm.colRows : Array(colsCnt).fill(parseInt(rm.rows, 10) || 6);
+            const ordered = [...students];
+            const configuredBenches = cRows.reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+            const neededBenches = Math.ceil(ordered.length / perBench);
+            const laneLists = Array.from({ length: perBench }, () => []);
 
-        if (benchOrderMode === 'continuous') {
-            ordered.sort((a, b) => a.roll - b.roll);
-            const totalB = Math.max(configuredBenches, neededBenches);
-            for (let b = 0; b < totalB; b++) {
-                for (let s = 0; s < perBench; s++) {
-                    laneLists[s].push(ordered[b * perBench + s] || null);
+            if (benchOrderMode === 'continuous') {
+                ordered.sort((a, b) => a.roll - b.roll);
+                const totalB = Math.max(configuredBenches, neededBenches);
+                for (let b = 0; b < totalB; b++) {
+                    for (let s = 0; s < perBench; s++) {
+                        laneLists[s].push(ordered[b * perBench + s] || null);
+                    }
                 }
-            }
-        } else {
-            ordered.sort((a, b) => {
-                if (a.grade !== b.grade) return String(b.grade).localeCompare(String(a.grade), undefined, { numeric: true });
-                if (a.subject !== b.subject) return String(a.subject).localeCompare(String(b.subject));
-                if (a.classLabel !== b.classLabel) return String(a.classLabel).localeCompare(String(b.classLabel));
-                return a.roll - b.roll;
-            });
-
-            const gradeMap = new Map();
-            ordered.forEach(stu => {
-                if (!gradeMap.has(stu.grade)) gradeMap.set(stu.grade, []);
-                gradeMap.get(stu.grade).push(stu);
-            });
-            const gradeGroups = Array.from(gradeMap.values()).sort((a, b) => b.length - a.length);
-
-            if (gradeGroups.length >= perBench) {
-                for (let s = 0; s < perBench; s++) laneLists[s] = [...gradeGroups[s]];
-                for (let g = perBench; g < gradeGroups.length; g++) {
-                    let shortest = 0;
-                    for (let s = 1; s < perBench; s++) if (laneLists[s].length < laneLists[shortest].length) shortest = s;
-                    laneLists[shortest].push(...gradeGroups[g]);
-                }
-            } else if (gradeGroups.length === 2 && perBench === 3) {
-                const half = Math.ceil(gradeGroups[0].length / 2);
-                laneLists[0] = gradeGroups[0].slice(0, half);
-                laneLists[1] = [...gradeGroups[1]];
-                laneLists[2] = gradeGroups[0].slice(half);
             } else {
-                const chunk = Math.ceil(ordered.length / perBench);
-                for (let s = 0; s < perBench; s++) laneLists[s] = ordered.slice(s * chunk, (s + 1) * chunk);
+                ordered.sort((a, b) => {
+                    if (a.grade !== b.grade) return String(b.grade).localeCompare(String(a.grade), undefined, { numeric: true });
+                    if (a.subject !== b.subject) return String(a.subject).localeCompare(String(b.subject));
+                    if (a.classLabel !== b.classLabel) return String(a.classLabel).localeCompare(String(b.classLabel));
+                    return a.roll - b.roll;
+                });
+
+                const gradeMap = new Map();
+                ordered.forEach(stu => {
+                    if (!gradeMap.has(stu.grade)) gradeMap.set(stu.grade, []);
+                    gradeMap.get(stu.grade).push(stu);
+                });
+                const gradeGroups = Array.from(gradeMap.values()).sort((a, b) => b.length - a.length);
+
+                if (gradeGroups.length >= perBench) {
+                    for (let s = 0; s < perBench; s++) laneLists[s] = [...gradeGroups[s]];
+                    for (let g = perBench; g < gradeGroups.length; g++) {
+                        let shortest = 0;
+                        for (let s = 1; s < perBench; s++) if (laneLists[s].length < laneLists[shortest].length) shortest = s;
+                        laneLists[shortest].push(...gradeGroups[g]);
+                    }
+                } else if (gradeGroups.length === 2 && perBench === 3) {
+                    const half = Math.ceil(gradeGroups[0].length / 2);
+                    laneLists[0] = gradeGroups[0].slice(0, half);
+                    laneLists[1] = [...gradeGroups[1]];
+                    laneLists[2] = gradeGroups[0].slice(half);
+                } else {
+                    const chunk = Math.ceil(ordered.length / perBench);
+                    for (let s = 0; s < perBench; s++) laneLists[s] = ordered.slice(s * chunk, (s + 1) * chunk);
+                }
             }
-        }
 
-        const effectiveColRows = [...cRows];
-        const maxLaneLen = Math.max(...laneLists.map(l => l.length), configuredBenches);
-        if (maxLaneLen > configuredBenches) {
-            const extra = maxLaneLen - configuredBenches;
-            for (let eb = 0; eb < extra; eb++) effectiveColRows[eb % rm.cols] = (effectiveColRows[eb % rm.cols] || 0) + 1;
-        }
-        const totalRenderedBenches = effectiveColRows.reduce((a, b) => a + b, 0);
-
-        const slots = [];
-        for (let b = 0; b < totalRenderedBenches; b++) {
-            for (let s = 0; s < perBench; s++) {
-                slots.push(laneLists[s][b] || null);
+            const effectiveColRows = [...cRows];
+            const maxLaneLen = Math.max(...laneLists.map(l => l.length), configuredBenches);
+            if (maxLaneLen > configuredBenches) {
+                const extra = maxLaneLen - configuredBenches;
+                for (let eb = 0; eb < extra; eb++) effectiveColRows[eb % colsCnt] = (effectiveColRows[eb % colsCnt] || 0) + 1;
             }
+            const totalRenderedBenches = effectiveColRows.reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+
+            const slots = [];
+            for (let b = 0; b < totalRenderedBenches; b++) {
+                for (let s = 0; s < perBench; s++) {
+                    slots.push(laneLists[s][b] || null);
+                }
+            }
+
+            const roomGrp = summaryGroups.find(g => String(g.roomNo) === String(rm.roomNo));
+            window.roomVisualData[rm.roomNo] = {
+                rm: { ...rm, cols: colsCnt },
+                roomItems: roomGrp ? roomGrp.items : [],
+                studentCount: students.length,
+                selTitle,
+                selDate: dispDate,
+                selSess,
+                perBench,
+                effectiveColRows,
+                slots,
+                initialSlots: slots.map(x => x ? { ...x } : null)
+            };
+        });
+
+        renderAllVisualRooms();
+        const outArea = document.getElementById('generatedOutputArea');
+        if (outArea) {
+            outArea.classList.remove('hidden');
+            outArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
-
-        const roomGrp = summaryGroups.find(g => String(g.roomNo) === String(rm.roomNo));
-        window.roomVisualData[rm.roomNo] = {
-            rm,
-            roomItems: roomGrp ? roomGrp.items : [],
-            studentCount: students.length,
-            selTitle,
-            selDate: dispDate,
-            selSess,
-            perBench,
-            effectiveColRows,
-            slots,
-            initialSlots: slots.map(x => x ? { ...x } : null)
-        };
-    });
-
-    renderAllVisualRooms();
-    document.getElementById('generatedOutputArea').classList.remove('hidden');
+    } catch (err) {
+        console.error("generateFinalOutputs error:", err);
+        alert("⚠️ உருவாக்குவதில் பிழை ஏற்பட்டது: " + (err?.message || err));
+    }
 }
 
 const CLASS_COLOR_PALETTE = [
@@ -1127,7 +1216,7 @@ const CLASS_COLOR_PALETTE = [
 function buildSingleRoomHtml(rNo) {
     const data = window.roomVisualData[rNo];
     if (!data) return '';
-    const { rm, roomItems, studentCount, selTitle, selDate, selSess, perBench, effectiveColRows, slots } = data;
+    const { rm, selTitle, selDate, selSess, perBench, effectiveColRows, slots } = data;
 
     const uniqueClasses = [];
     slots.forEach(stu => { if (stu && !uniqueClasses.includes(stu.classLabel)) uniqueClasses.push(stu.classLabel); });
@@ -1185,6 +1274,7 @@ function buildSingleRoomHtml(rNo) {
         return `<div><div class="bw-print-box text-center font-bold text-[11px] mb-1 bg-slate-200 border border-slate-500 py-0.5 rounded">வரிசை ${cIdx + 1} (Col ${cIdx + 1})</div>${benches}</div>`;
     }).join('');
 
+    const schoolTitle = (typeof currentSchool !== 'undefined' && currentSchool?.name) ? currentSchool.name : '';
     return `
         <div class="bg-white p-3 md:p-4 rounded-xl shadow border-2 border-black print-compact-card avoid-break">
             <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5 no-print">
@@ -1197,7 +1287,7 @@ function buildSingleRoomHtml(rNo) {
             <div class="flex justify-between items-center border-b-2 border-black pb-1 mb-2">
                 <div class="bw-print-box bg-slate-900 text-white px-4 py-1 font-black text-3xl rounded border-2 border-black">ROOM ${rm.roomNo}</div>
                 <div class="text-center flex-1">
-                    <div class="font-extrabold text-base md:text-lg uppercase">${currentSchool.name}</div>
+                    <div class="font-extrabold text-base md:text-lg uppercase">${schoolTitle}</div>
                     <div class="text-xs md:text-sm font-extrabold">${selDate} | ${selTitle} | ${selSess}</div>
                 </div>
             </div>
@@ -1208,7 +1298,9 @@ function buildSingleRoomHtml(rNo) {
 
 function renderAllVisualRooms() {
     if (!window.roomVisualData) return;
-    document.getElementById('printableVisualCharts').innerHTML = Object.keys(window.roomVisualData)
+    const container = document.getElementById('printableVisualCharts');
+    if (!container) return;
+    container.innerHTML = Object.keys(window.roomVisualData)
         .map(rNo => `<div id="roomCardContainer_${rNo}" class="page-break">${buildSingleRoomHtml(rNo)}</div>`)
         .join('');
 }
@@ -1266,16 +1358,21 @@ function setupDutyView() {
     const rooms = getData(schoolDataKey('rooms'), []);
     const tt = getData(schoolDataKey('timetable'), []);
     const sessions = [...new Set(tt.map(t => `${t.date}|${t.session}`))];
-    document.getElementById('dutyExamSelect').innerHTML = sessions.map(s => `<option value="${s}">${s.replace('|', ' (')})</option>`).join('');
-    document.getElementById('dutyRoomSelect').innerHTML = rooms.map(r => `<option value="${r.roomNo}">Room ${r.roomNo}</option>`).join('');
-    document.getElementById('dutyTeacherDropdown').innerHTML = teachers.map(t => `<option value="${t.shortCode}|${t.fullName}">${t.shortCode} - ${t.fullName}</option>`).join('');
+
+    const dutyExamSel = document.getElementById('dutyExamSelect');
+    const dutyRoomSel = document.getElementById('dutyRoomSelect');
+    const dutyTchSel = document.getElementById('dutyTeacherDropdown');
+
+    if (dutyExamSel) dutyExamSel.innerHTML = sessions.map(s => `<option value="${s}">${s.replace('|', ' (')})</option>`).join('');
+    if (dutyRoomSel) dutyRoomSel.innerHTML = rooms.map(r => `<option value="${r.roomNo}">Room ${r.roomNo}</option>`).join('');
+    if (dutyTchSel) dutyTchSel.innerHTML = teachers.map(t => `<option value="${t.shortCode}|${t.fullName}">${t.shortCode} - ${t.fullName}</option>`).join('');
     renderDutyTable();
 }
 function saveDuty() {
-    const [date, session] = (document.getElementById('dutyExamSelect').value || '').split('|');
-    const roomNo = document.getElementById('dutyRoomSelect').value;
-    const [shortCode, teacherName] = (document.getElementById('dutyTeacherDropdown').value || '').split('|');
-    const role = document.getElementById('dutyRoleSelect').value;
+    const [date, session] = (document.getElementById('dutyExamSelect')?.value || '').split('|');
+    const roomNo = document.getElementById('dutyRoomSelect')?.value;
+    const [shortCode, teacherName] = (document.getElementById('dutyTeacherDropdown')?.value || '').split('|');
+    const role = document.getElementById('dutyRoleSelect')?.value;
     if (!date || !roomNo || !teacherName) return;
     const list = getData(schoolDataKey('duty'), []);
     list.unshift({ id: Date.now(), date, session, roomNo, shortCode, teacherName, role });
@@ -1283,7 +1380,9 @@ function saveDuty() {
     renderDutyTable();
 }
 function renderDutyTable() {
-    document.getElementById('dutyTableBody').innerHTML = getData(schoolDataKey('duty'), []).map(d => `<tr class="border-b"><td class="p-2 border">${d.date} (${d.session})</td><td class="p-2 border font-bold">${d.roomNo}</td><td class="p-2 border">${d.shortCode}</td><td class="p-2 border">${d.teacherName}</td><td class="p-2 border">${d.role}</td><td class="p-2 border"><button onclick="deleteDuty(${d.id})" class="bg-red-100 text-red-700 px-2 rounded text-xs">🗑️</button></td></tr>`).join('');
+    const bodyEl = document.getElementById('dutyTableBody');
+    if (!bodyEl) return;
+    bodyEl.innerHTML = getData(schoolDataKey('duty'), []).map(d => `<tr class="border-b"><td class="p-2 border">${d.date} (${d.session})</td><td class="p-2 border font-bold">${d.roomNo}</td><td class="p-2 border">${d.shortCode}</td><td class="p-2 border">${d.teacherName}</td><td class="p-2 border">${d.role}</td><td class="p-2 border"><button onclick="deleteDuty(${d.id})" class="bg-red-100 text-red-700 px-2 rounded text-xs">🗑️</button></td></tr>`).join('');
 }
 function deleteDuty(id) { setData(schoolDataKey('duty'), getData(schoolDataKey('duty'), []).filter(d => d.id !== id)); renderDutyTable(); }
 function autoGenerateDutyMatrix() { alert("தானியங்கி பணி ஒதுக்கீடு தயார்."); }
@@ -1297,10 +1396,12 @@ function downloadExamMasterCSV() {}
 function downloadCSV() {}
 
 function renderReportsPage() {
+    const area = document.getElementById('printableReportsArea');
+    if (!area) return;
     const tt = getData(schoolDataKey('timetable'), []);
     const strengths = getData(schoolDataKey('strength'), []);
     const rooms = getData(schoolDataKey('rooms'), []);
-    document.getElementById('printableReportsArea').innerHTML = `
+    area.innerHTML = `
         <h3 class="font-black text-base mb-2">📅 தேர்வு அட்டவணை (${tt.length})</h3>
         <table class="official-tbl mb-4"><thead><tr><th>தேதி</th><th>வேளை</th><th>வகுப்பு</th><th>பாடம்</th></tr></thead><tbody>${tt.map(t => `<tr><td>${formatDisplayDate(t.date)}</td><td>${t.session}</td><td>${t.className}</td><td>${t.subjectCode}</td></tr>`).join('')}</tbody></table>
         <h3 class="font-black text-base mb-2">👥 மாணவர் எண்ணிக்கை (${strengths.length})</h3>
