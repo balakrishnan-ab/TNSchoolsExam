@@ -232,4 +232,48 @@ async function syncAllFromCloud(showAlert = false) {
 
         logActivity("sch_1", demoSchool.name, "மாதிரி பள்ளி தரவு உருவாக்கப்பட்டது (Demo Ready)");
     }
-})();
+
+
+// =========================================================================
+// MULTI-LAPTOP CLOUD SYNC FOR NEW EXAMS & EXAM CYCLE SELECTION
+// =========================================================================
+async function pullSchoolWorkspaceFromCloud(schoolId) {
+    if (!isCloudEnabled || !sbClient || !schoolId) return;
+    try {
+        const { data, error } = await sbClient
+            .from('school_data')
+            .select('*')
+            .eq('school_id', schoolId);
+
+        if (!error && Array.isArray(data)) {
+            data.forEach(row => {
+                _memStore[row.data_key] = row.payload;
+                try {
+                    localStorage.setItem(row.data_key, JSON.stringify(row.payload));
+                } catch (e) {}
+            });
+
+            const cyclesKey = `esp_sdata_${schoolId}_exam_cycles`;
+            const syncedCycles = _memStore[cyclesKey];
+            if (Array.isArray(syncedCycles) && syncedCycles.length > 0) {
+                const activeCycle = syncedCycles.find(c => c.status === 'active') || syncedCycles[0];
+                if (activeCycle && typeof selectedExamCycleId !== 'undefined') {
+                    selectedExamCycleId = activeCycle.id;
+                }
+            }
+        }
+    } catch (e) {}
+}
+
+async function syncLatestExamsFromCloud() {
+    if (!currentSchool) return;
+    await pullSchoolWorkspaceFromCloud(currentSchool.id);
+    if (typeof renderExamCycleSelector === 'function') {
+        renderExamCycleSelector();
+    }
+    const currTab = document.getElementById('workTabDropdown')?.value || 'allocate';
+    if (typeof switchWorkTab === 'function') {
+        switchWorkTab(currTab);
+    }
+    alert("✅ Cloud-லிருந்து புதிய தேர்வுகள் & தரவுகள் புதுப்பிக்கப்பட்டன!");
+}})();
