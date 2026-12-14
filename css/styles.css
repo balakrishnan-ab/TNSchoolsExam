@@ -6,12 +6,13 @@
     size: A4 landscape;
     margin: 5mm 6mm;
 }
+
 @media print {
     .no-print { display: none !important; }
     .page-break { page-break-before: always; break-before: page; }
     .avoid-break { page-break-inside: avoid; break-inside: avoid; }
     html, body {
-        background: white !important;
+        background: #ffffff !important;
         color: #000000 !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -21,7 +22,7 @@
         background-color: #ffffff !important;
         color: #000000 !important;
         border: 1px solid #000000 !important;
-        padding: 2px 2px !important;
+        padding: 2px !important;
         line-height: 1.15 !important;
     }
     .seat-bw-accent {
@@ -76,7 +77,7 @@
     }
     #dutyAbstractMatrixTable th {
         font-size: 9.5px !important;
-        padding: 2px 2px !important;
+        padding: 2px !important;
         line-height: 1.05 !important;
     }
     #dutyAbstractMatrixTable td {
@@ -84,7 +85,7 @@
         padding: 1.5px 2px !important;
         line-height: 1.05 !important;
     }
-    .shadow-lg, .shadow-md, .shadow { box-shadow: none !important; }
+    .shadow-lg, .shadow-md, .shadow, .shadow-xs { box-shadow: none !important; }
     .print-compact-card {
         padding: 6px 8px !important;
         margin: 0 !important;
@@ -98,44 +99,31 @@
     .print-qp-box { font-size: 12.5px !important; line-height: 1.12 !important; padding: 1.5px 5px !important; }
     table.room-mini-tbl th { font-size: 9px !important; padding: 1px 2px !important; line-height: 1.05 !important; }
     table.room-mini-tbl td { font-size: 11px !important; font-weight: 800 !important; padding: 1px 2px !important; line-height: 1.05 !important; }
+
+    body.print-two-rooms-per-page #printableVisualCharts {
+        display: block !important;
+    }
+    body.print-two-rooms-per-page #printableVisualCharts > div.page-break {
+        page-break-before: auto !important;
+        break-before: auto !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        margin-bottom: 6px !important;
+    }
+    body.print-two-rooms-per-page #printableVisualCharts > div:nth-child(2n + 1) {
+        page-break-before: always !important;
+        break-before: always !important;
+    }
+    body.print-two-rooms-per-page #printableVisualCharts > div:first-child {
+        page-break-before: auto !important;
+        break-before: auto !important;
+    }
 }
 
-body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
 
-/* Sleek Floating Tip Popup on Hover & Focus */
-#smartTipPopup {
-    position: fixed;
-    z-index: 9999;
-    max-width: 290px;
-    background: #0f172a;
-    color: #f8fafc;
-    border: 1.5px solid #38bdf8;
-    border-radius: 8px;
-    padding: 7px 11px;
-    font-size: 11.5px;
-    line-height: 1.4;
-    font-weight: 600;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(4px);
-    transition: opacity 0.15s ease, transform 0.15s ease;
-}
-#smartTipPopup.visible {
-    opacity: 1;
-    transform: translateY(0);
-}
-#smartTipPopup .tip-badge {
-    display: inline-block;
-    background: #0284c7;
-    color: #fff;
-    font-size: 9.5px;
-    font-weight: 800;
-    padding: 1px 5px;
-    border-radius: 4px;
-    margin-right: 5px;
-    text-transform: uppercase;
-}
 input::placeholder, textarea::placeholder {
     color: #94a3b8 !important;
     opacity: 0.85 !important;
@@ -159,14 +147,14 @@ input.no-spin {
     position: sticky;
     left: 0;
     z-index: 20;
-    box-shadow: 2px 0 4px -1px rgba(0,0,0,0.18);
+    box-shadow: 2px 0 4px -1px rgba(0, 0, 0, 0.16);
 }
 #matrixTable th.sticky-total-col,
 #matrixTable td.sticky-total-col {
     position: sticky;
     right: 0;
     z-index: 20;
-    box-shadow: -2px 0 4px -1px rgba(0,0,0,0.18);
+    box-shadow: -2px 0 4px -1px rgba(0, 0, 0, 0.16);
 }
 #matrixTable thead th.sticky-room-col,
 #matrixTable thead th.sticky-total-col {
@@ -176,49 +164,67 @@ input.no-spin {
 table.official-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.official-tbl th { border: 1px solid #000; padding: 4px 6px; text-align: center; background-color: #e2e8f0; font-size: 12.5px; }
 table.official-tbl td { border: 1px solid #000; padding: 4.5px 6px; text-align: center; line-height: 1.25; }
-table.room-mini-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
-table.room-mini-tbl th { border: 1px solid #000; padding: 2px 4px; text-align: center; background-color: #e2e8f0; font-size: 10.5px; }
-table.room-mini-tbl td { border: 1px solid #000; padding: 2px 4px; text-align: center; font-weight: 800; line-height: 1.15; }
+
 /* Compact spacing & colorful polish without removing any controls */
-.work-view {
-    padding: 14px !important;
+#schoolSection .work-view {
+    padding: 12px 14px !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    border: 1px solid #dbeafe !important;
 }
-.work-view h2 {
+
+#schoolSection .work-view h2 {
     padding-bottom: 6px !important;
-    margin-bottom: 6px !important;
-    font-size: 1.05rem !important;
+    margin-bottom: 8px !important;
+    font-size: 1rem !important;
+    color: #0f172a !important;
+    border-bottom: 2px solid #e2e8f0 !important;
 }
-.work-view .bg-slate-50.border.rounded-lg {
+
+#schoolSection .work-view > div[class*="bg-slate-50"] {
     padding: 10px 12px !important;
     gap: 8px !important;
-    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%) !important;
-    border-color: #cbd5e1 !important;
+    background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 55%, #eef2ff 100%) !important;
+    border: 1px solid #bfdbfe !important;
+    border-radius: 10px !important;
 }
-.work-view table th {
+
+#schoolSection .work-view input[type="text"],
+#schoolSection .work-view input[type="number"],
+#schoolSection .work-view input[type="date"],
+#schoolSection .work-view input[type="password"],
+#schoolSection .work-view select {
     padding: 6px 8px !important;
-    background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 100%) !important;
-    color: #0f172a !important;
-    font-weight: 800 !important;
-}
-.work-view table td {
-    padding: 5px 8px !important;
-    vertical-align: middle !important;
-}
-.work-view table tbody tr:hover {
-    background-color: #f0f9ff !important;
-}
-.work-view input[type="text"],
-.work-view input[type="number"],
-.work-view input[type="date"],
-.work-view input[type="password"],
-.work-view select {
-    padding-top: 6px !important;
-    padding-bottom: 6px !important;
+    font-size: 0.84rem !important;
+    border-radius: 8px !important;
     border-color: #cbd5e1 !important;
 }
-.work-view input:focus,
-.work-view select:focus {
+
+#schoolSection .work-view input:focus,
+#schoolSection .work-view select:focus {
     outline: none !important;
     border-color: #2563eb !important;
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16) !important;
+}
+
+#schoolSection .work-view table th {
+    padding: 6px 8px !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    color: #1e293b !important;
+    background: linear-gradient(180deg, #e0f2fe 0%, #f1f5f9 100%) !important;
+}
+
+#schoolSection .work-view table td {
+    padding: 5px 8px !important;
+    font-size: 0.82rem !important;
+    vertical-align: middle !important;
+}
+
+#schoolSection .work-view table tbody tr:nth-child(even) {
+    background-color: #fafcff !important;
+}
+
+#schoolSection .work-view table tbody tr:hover {
+    background-color: #eff6ff !important;
 }
