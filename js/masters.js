@@ -847,4 +847,34 @@ function deleteTimetable(id) {
     const tt = getData(schoolDataKey('timetable'), []).filter(x => x.id !== id);
     setData(schoolDataKey('timetable'), tt);
     renderTimetableTable();
+    
+}
+
+
+// ---------------------------------------------------------
+// COMMON ORDERING & ACTION BUTTONS FOR ALL MASTER LISTS
+// ---------------------------------------------------------
+function moveMasterRow(suffix, idx, direction, rerenderFn) {
+    const list = getData(schoolDataKey(suffix), []);
+    const targetIdx = idx + direction;
+    if (!Array.isArray(list) || idx < 0 || idx >= list.length) return;
+    if (targetIdx < 0 || targetIdx >= list.length) return;
+
+    const temp = list[idx];
+    list[idx] = list[targetIdx];
+    list[targetIdx] = temp;
+
+    setData(schoolDataKey(suffix), list);
+    if (typeof rerenderFn === 'function') rerenderFn();
+}
+
+function renderMasterRowActions(suffix, id, idx, totalCount, editFnName, deleteFnName, rerenderFnName) {
+    return `
+        <div class="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+            <button type="button" onclick="${editFnName}(${id})" title="திருத்து" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold text-xs">✏️</button>
+            <button type="button" onclick="${deleteFnName}(${id})" title="நீக்கு" class="bg-red-100 hover:bg-red-200 text-red-700 px-1.5 py-0.5 rounded font-bold text-xs">🗑️</button>
+            <button type="button" onclick="moveMasterRow('${suffix}', ${idx}, -1, ${rerenderFnName})" ${idx === 0 ? 'disabled' : ''} title="மேலே நகர்த்து" class="bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-slate-800 px-1.5 py-0.5 rounded font-bold text-xs">⬆️</button>
+            <button type="button" onclick="moveMasterRow('${suffix}', ${idx}, 1, ${rerenderFnName})" ${idx === totalCount - 1 ? 'disabled' : ''} title="கீழே நகர்த்து" class="bg-slate-100 hover:bg-blue-100 disabled:opacity-30 text-slate-800 px-1.5 py-0.5 rounded font-bold text-xs">⬇️</button>
+        </div>
+    `;
 }
