@@ -115,7 +115,93 @@ function logActivity(schoolId, schoolName, action) {
         }).then(() => {});
     }
 }
+function extractSchoolIdFromDataKey(key) {
+    if (typeof currentSchool !== 'undefined' && currentSchool?.id) {
+        return currentSchool.id;
+    }
+    const str = String(key || '');
+    if (!str.startsWith('esp_sdata_')) return null;
+    const rest = str.slice('esp_sdata_'.length);
+    const knownSuffixes = [
+        '_teachers', '_subjects_master', '_classes_master',
+        '_rooms', '_exam_cycles', '_timetable',
+        '_strength', '_duty', '_duty_matrix', '_saved_seating'
+    ];
+    for (const suf of knownSuffixes) {
+        const idx = rest.indexOf(suf);
+        if (idx > 0) {
+            return rest.slice(0, idx);
+        }
+    }
+    return rest.split('_')[0] || null;
+}
 
+function setData(key, val) {
+    _memStore[key] = val;
+    try {
+        localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {}
+
+    if (isCloudEnabled && sbClient) {
+        if (key === KEY_SCHOOLS && Array.isArray(val)) {
+            val.forEach(s => {
+                sbClient.from('schools').upsert({
+                    id: s.id,
+                    name: s.name,
+                    code: s.code,
+                    phone: s.phone,
+                    pass: s.pass,
+                    active: s.active,
+                    created_at: s.createdAt,
+                    last_login: s.lastLogin
+                }).then(() => {});
+            });
+        } else if (String(key).startsWith('esp_sdata_')) {
+            const schId = extractSchoolIdFromDataKey(key);
+            if (schId) {
+                sbClient.from('school_data').upsert({
+                    data_key: key,
+                    school_id: schId,
+                    payload: val,
+                    updated_at: new Date().toISOString()
+                }).then(() => {});
+            }
+        } else if (key === KEY_OTPS && val && typeof val === 'object') {
+            Object.entries(val).forEach(([ph, code]) => {
+                sbClient.from('otps').upsert({ phone: ph, otp: String(code) }).then(() => {});
+            });
+        }
+    }
+}
+
+async function pullSchoolWorkspaceFromCloud(schoolId) {
+    if (!isCloudEnabled || !sbClient || !schoolId) return;
+    try {
+        const { data, error } = await sbClient
+            .from('school_data')
+            .select('*')
+            .eq('school_id', schoolId);
+
+        if (!error && Array.isArray(data)) {
+            data.forEach(row => {
+                if (!row.data_key) return;
+                _memStore[row.data_key] = row.payload;
+                try {
+                    localStorage.setItem(row.data_key, JSON.stringify(row.payload));
+                } catch (e) {}
+            });
+
+            const cyclesKey = `esp_sdata_${schoolId}_exam_cycles`;
+            const syncedCycles = _memStore[cyclesKey];
+            if (Array.isArray(syncedCycles) && syncedCycles.length > 0) {
+                const activeCycle = syncedCycles.find(c => c.status === 'active') || syncedCycles[0];
+                if (activeCycle && typeof selectedExamCycleId !== 'undefined') {
+                    selectedExamCycleId = activeCycle.id;
+                }
+            }
+        }
+    } catch (e) {}
+}
 function schoolDataKey(suffix) {
     const masterSuffixes = ['teachers', 'subjects_master', 'classes_master', 'rooms', 'exam_cycles'];
     if (masterSuffixes.includes(suffix) || !selectedExamCycleId || selectedExamCycleId === 'default') {
