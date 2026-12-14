@@ -483,12 +483,226 @@ function autoFillMatrix() {
     renderMatrixTable();
 }
 
-// =========================================================================
-// FIXED: ACCURATE ROWSPAN COLUMN MAPPING, NO TEXT OVERFLOW & CLEAN SCREEN VIEW
-// =========================================================================
+// ---------------------------------------------------------
+// SAVED SEATING PLANS (LOAD, EDIT / UPDATE, PRINT, DELETE)
+// ---------------------------------------------------------
+function updateSavedPlanIndicator(planObj) {
+    const badge = document.getElementById('activeSavedPlanBadge');
+    const updBtn = document.getElementById('updateSavedPlanBtn');
+    if (planObj) {
+        currentLoadedPlanId = planObj.id;
+        if (badge) {
+            badge.classList.remove('hidden');
+            badge.textContent = `📌 திறக்கப்பட்டுள்ள சேமித்த அமைப்பு: ${planObj.planName} (${formatDisplayDate(planObj.date)} ${planObj.session})`;
+        }
+        if (updBtn) updBtn.classList.remove('hidden');
+    } else {
+        currentLoadedPlanId = null;
+        if (badge) badge.classList.add('hidden');
+        if (updBtn) updBtn.classList.add('hidden');
+    }
+}
+
+async function saveCurrentSeatingPlan(isUpdateExisting = false) {
+    const examVal = document.getElementById('allocExamSelect')?.value || '';
+    if (!examVal || !window.roomVisualData || Object.keys(window.roomVisualData).length === 0) {
+        alert("முதலில் 'Generate Notice Board & Visual Seating Map' பொத்தானை அழுத்தி இருக்கை அமைப்பை உருவாக்கவும்.");
+        return;
+    }
+    const [selDate, selSess, selTitle] = examVal.split('|');
+
+    await pullSchoolWorkspaceFromCloud(currentSchool.id);
+    let savedPlans = getData(schoolDataKey('saved_seating'), []);
+
+    if (isUpdateExisting && currentLoadedPlanId) {
+        const idx = savedPlans.findIndex(p => p.id === currentLoadedPlanId);
+        if (idx !== -1) {
+            const newName = prompt("இந்த அமைப்பின் பெயரை உறுதிப்படுத்தவும் / மாற்றவும்:", savedPlans[idx].planName);
+            if (newName === null) return;
+            savedPlans[idx] = {
+                ...savedPlans[idx],
+                planName: newName.trim() || savedPlans[idx].planName,
+                updatedAt: nowStr(),
+                activeRoomNos: getActiveRooms().map(r => r.roomNo),
+                matrixState: JSON.parse(JSON.stringify(matrixState)),
+                benchOrderMode: document.querySelector('input[name="benchOrderMode"]:checked')?.value || 'interleave',
+                useShortSub: Boolean(document.getElementById('useShortSubjectPrint')?.checked),
+                useShortTch: Boolean(document.getElementById('useShortTeacherPrint')?.checked),
+                roomVisualData: JSON.parse(JSON.stringify(window.roomVisualData))
+            };
+            setData(schoolDataKey('saved_seating'), savedPlans);
+            updateSavedPlanIndicator(savedPlans[idx]);
+            alert("✅ சேமித்த இருக்கை அமைப்பு வெற்றிகரமாகப் புதுப்பிக்கப்பட்டது!");
+            return;
+        }
+    }
+
+    const sameSessionPlans = savedPlans.filter(p => p.date === selDate && p.session === selSess);
+    if (sameSessionPlans.length >= 3) {
+        alert("⚠️ ஒரு தேர்வு வேளைக்கு அதிகபட்சம் 3 அமைப்புகள் சேமிக்கலாம். பழையவற்றில் ஒன்றை நீக்கிவிட்டு புதியதைச் சேமிக்கவும்.");
+        return;
+    }
+
+    const defaultName = `${formatDisplayDate(selDate)} - ${selSess} | ${sameSessionPlans.length + 1}/3`;
+    const customName = prompt(`இந்த இருக்கை அமைப்பிற்கு ஒரு பெயர் தரவும் (${sameSessionPlans.length + 1}/3):`, defaultName);
+    if (customName === null) return;
+
+    const planObj = {
+        id: "plan_" + Date.now(),
+        planName: customName.trim() || defaultName,
+        date: selDate,
+        session: selSess,
+        title: selTitle,
+        savedAt: nowStr(),
+        updatedAt: nowStr(),
+        activeRoomNos: getActiveRooms().map(r => r.roomNo),
+        matrixState: JSON.parse(JSON.stringify(matrixState)),
+        benchOrderMode: document.querySelector('input[name="benchOrderMode"]:checked')?.value || 'interleave',
+        useShortSub: Boolean(document.getElementById('useShortSubjectPrint')?.checked),
+        useShortTch: Boolean(document.getElementById('useShortTeacherPrint')?.checked),
+        roomVisualData: JSON.parse(JSON.stringify(window.roomVisualData))
+    };
+
+    savedPlans.unshift(planObj);
+    setData(schoolDataKey('saved_seating'), savedPlans);
+    updateSavedPlanIndicator(planObj);
+    alert(`🎉 "${planObj.planName}" Cloud-ல் சேமிக்கப்பட்டது!`);
+}
+
+async function refreshSavedPlansView() {
+    const container = document.getElementById('savedPlansContainer');
+    if (container) container.innerHTML = `<div class="text-center text-sm text-slate-500 py-6">⏳ Cloud-லிருந்து சேமிக்கப்பட்ட அமைப்புகள் பெறப்படுகின்றன...</div>`;
+    await pullSchoolWorkspaceFromCloud(currentSchool.id);
+
+    const savedPlans = getData(schoolDataKey('saved_seating'), []);
+    const filterSel = document.getElementById('savedFilterSession');
+    if (filterSel) {
+        const prevVal = filterSel.value;
+        const sessionMap = new Map();
+        savedPlans.forEach(p => {
+            sessionMap.set(`${p.date}|${p.session}`, `${formatDisplayDate(p.date)} (${p.session}) - ${p.title}`);
+        });
+        filterSel.innerHTML = `<option value="ALL">அனைத்துத் தேர்வுகளும் (${savedPlans.length})</option>` +
+            Array.from(sessionMap.entries()).map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join('');
+        if (prevVal && (prevVal === 'ALL' || sessionMap.has(prevVal))) filterSel.value = prevVal;
+    }
+    renderSavedPlansList();
+}
+
+function renderSavedPlansList() {
+    const container = document.getElementById('savedPlansContainer');
+    if (!container) return;
+    const savedPlans = getData(schoolDataKey('saved_seating'), []);
+    const filterVal = document.getElementById('savedFilterSession')?.value || 'ALL';
+
+    const filtered = filterVal === 'ALL'
+        ? savedPlans
+        : savedPlans.filter(p => `${p.date}|${p.session}` === filterVal);
+
+    if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center text-slate-500 p-6 border-2 border-dashed rounded-xl">சேமித்த அமைப்புகள் இல்லை.</div>`;
+        return;
+    }
+
+    container.innerHTML = filtered.map(p => {
+        const totalStudents = Object.values(p.roomVisualData || {}).reduce((acc, r) => acc + (r.studentCount || 0), 0);
+        const roomsList = (p.activeRoomNos || []).join(', ');
+        return `
+            <div class="border-2 border-slate-200 hover:border-blue-400 rounded-xl p-4 bg-white shadow-sm flex flex-wrap justify-between items-center gap-4">
+                <div class="space-y-1">
+                    <div class="text-base font-extrabold text-blue-950">📋 ${p.planName}</div>
+                    <div class="text-xs font-semibold text-slate-700">${p.title}</div>
+                    <div class="text-xs text-slate-600">
+                        🏫 அறைகள்: <b>${roomsList || '-'}</b> &nbsp;|&nbsp; 👥 மொத்த மாணவர்கள்: <b>${totalStudents}</b> &nbsp;|&nbsp; 🕒 ${p.updatedAt || p.savedAt || ''}
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="loadSavedSeatingPlan('${p.id}', false)" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow">
+                        👁️ திறந்து பார் / திருத்து
+                    </button>
+                    <button onclick="loadSavedSeatingPlan('${p.id}', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow">
+                        🖨️ நேரடியாக அச்சிடு
+                    </button>
+                    <button onclick="deleteSavedSeatingPlan('${p.id}')" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow">
+                        🗑️ நீக்கு
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function loadSavedSeatingPlan(planId, autoPrint = false) {
+    const savedPlans = getData(schoolDataKey('saved_seating'), []);
+    const plan = savedPlans.find(p => p.id === planId);
+    if (!plan) {
+        alert("இந்த அமைப்பு காணப்படவில்லை.");
+        return;
+    }
+
+    switchWorkTab('allocate');
+
+    const sel = document.getElementById('allocExamSelect');
+    const targetKey = `${plan.date}|${plan.session}|${plan.title || ''}`;
+    if (sel) {
+        const optExists = Array.from(sel.options).some(o => o.value === targetKey);
+        if (!optExists) {
+            const opt = document.createElement('option');
+            opt.value = targetKey;
+            opt.textContent = `${formatDisplayDate(plan.date)} (${plan.session})`;
+            sel.appendChild(opt);
+        }
+        sel.value = targetKey;
+    }
+
+    const cbs = document.querySelectorAll('.alloc-rm-cb');
+    cbs.forEach(cb => {
+        cb.checked = (plan.activeRoomNos || []).includes(cb.value);
+    });
+    document.getElementById('allocRoomCount').value = (plan.activeRoomNos || []).length || 1;
+    refreshRoomPillStyles();
+
+    initAllocationMatrix();
+    if (plan.matrixState && Object.keys(plan.matrixState).length > 0) {
+        matrixState = JSON.parse(JSON.stringify(plan.matrixState));
+        renderMatrixTable();
+    }
+
+    if (plan.benchOrderMode) {
+        const rad = document.querySelector(`input[name="benchOrderMode"][value="${plan.benchOrderMode}"]`);
+        if (rad) rad.checked = true;
+    }
+    if (typeof plan.useShortSub === 'boolean') document.getElementById('useShortSubjectPrint').checked = plan.useShortSub;
+    if (typeof plan.useShortTch === 'boolean') document.getElementById('useShortTeacherPrint').checked = plan.useShortTch;
+
+    generateFinalOutputs();
+
+    if (plan.roomVisualData && Object.keys(plan.roomVisualData).length > 0) {
+        window.roomVisualData = JSON.parse(JSON.stringify(plan.roomVisualData));
+        renderAllVisualRooms();
+    }
+
+    updateSavedPlanIndicator(plan);
+
+    if (autoPrint) {
+        setTimeout(() => window.print(), 250);
+    }
+}
+
+function deleteSavedSeatingPlan(planId) {
+    const savedPlans = getData(schoolDataKey('saved_seating'), []);
+    const target = savedPlans.find(p => p.id === planId);
+    if (!target || !confirm(`🗑️ "${target.planName}" அமைப்பை நீக்க விரும்புகிறீர்களா?`)) return;
+    setData(schoolDataKey('saved_seating'), savedPlans.filter(p => p.id !== planId));
+    if (currentLoadedPlanId === planId) updateSavedPlanIndicator(null);
+    renderSavedPlansList();
+}
+
+// ---------------------------------------------------------
+// COLUMN WIDTH & FONT RESIZER + FIT TO PAGE
+// ---------------------------------------------------------
 const P1_KEYS = ['room', 'cls', 'sub', 'gender', 'start', 'end', 'cnt', 'roomTot'];
 const P2_KEYS = ['room', 'cls', 'sub', 'gender', 'start', 'end', 'cnt', 'roomTot', 'qp'];
-
 const DEFAULT_PRINT_MASTER_CFG = {
     autoFitWidth: true,
     autoFitHeight: true,
@@ -691,10 +905,12 @@ function toggleQpSummaryVisibility() {
 
 function generateFinalOutputs() {
     togglePrintTwoRoomsPerPage();
+    updateSavedPlanIndicator(null);
     const examVal = document.getElementById('allocExamSelect').value;
     if (!examVal) return;
     const [selDate, selSess, selTitle] = examVal.split('|');
     const activeRooms = getActiveRooms();
+    const benchOrderMode = document.querySelector('input[name="benchOrderMode"]:checked')?.value || 'interleave';
     const useShortSub = document.getElementById('useShortSubjectPrint').checked;
 
     const runningRoll = {};
@@ -810,70 +1026,241 @@ function generateFinalOutputs() {
     applyPrintMasterConfigToDOM();
 
     window.roomVisualData = {};
+    window.selectedSeatSwap = null;
+
     activeRooms.forEach(rm => {
         const students = roomSeatMap[rm.roomNo] || [];
         if (!students.length) return;
         const perBench = rm.perBench || 2;
         const cRows = rm.colRows || Array(rm.cols).fill(rm.rows || 6);
+        const ordered = [...students];
         const configuredBenches = cRows.reduce((a, b) => a + b, 0);
-        const slots = Array(configuredBenches * perBench).fill(null);
-        students.slice(0, slots.length).forEach((s, i) => slots[i] = s);
+        const neededBenches = Math.ceil(ordered.length / perBench);
+        const laneLists = Array.from({ length: perBench }, () => []);
+
+        if (benchOrderMode === 'continuous') {
+            ordered.sort((a, b) => a.roll - b.roll);
+            const totalB = Math.max(configuredBenches, neededBenches);
+            for (let b = 0; b < totalB; b++) {
+                for (let s = 0; s < perBench; s++) {
+                    laneLists[s].push(ordered[b * perBench + s] || null);
+                }
+            }
+        } else {
+            ordered.sort((a, b) => {
+                if (a.grade !== b.grade) return String(b.grade).localeCompare(String(a.grade), undefined, { numeric: true });
+                if (a.subject !== b.subject) return String(a.subject).localeCompare(String(b.subject));
+                if (a.classLabel !== b.classLabel) return String(a.classLabel).localeCompare(String(b.classLabel));
+                return a.roll - b.roll;
+            });
+
+            const gradeMap = new Map();
+            ordered.forEach(stu => {
+                if (!gradeMap.has(stu.grade)) gradeMap.set(stu.grade, []);
+                gradeMap.get(stu.grade).push(stu);
+            });
+            const gradeGroups = Array.from(gradeMap.values()).sort((a, b) => b.length - a.length);
+
+            if (gradeGroups.length >= perBench) {
+                for (let s = 0; s < perBench; s++) laneLists[s] = [...gradeGroups[s]];
+                for (let g = perBench; g < gradeGroups.length; g++) {
+                    let shortest = 0;
+                    for (let s = 1; s < perBench; s++) if (laneLists[s].length < laneLists[shortest].length) shortest = s;
+                    laneLists[shortest].push(...gradeGroups[g]);
+                }
+            } else if (gradeGroups.length === 2 && perBench === 3) {
+                const half = Math.ceil(gradeGroups[0].length / 2);
+                laneLists[0] = gradeGroups[0].slice(0, half);
+                laneLists[1] = [...gradeGroups[1]];
+                laneLists[2] = gradeGroups[0].slice(half);
+            } else {
+                const chunk = Math.ceil(ordered.length / perBench);
+                for (let s = 0; s < perBench; s++) laneLists[s] = ordered.slice(s * chunk, (s + 1) * chunk);
+            }
+        }
+
+        const effectiveColRows = [...cRows];
+        const maxLaneLen = Math.max(...laneLists.map(l => l.length), configuredBenches);
+        if (maxLaneLen > configuredBenches) {
+            const extra = maxLaneLen - configuredBenches;
+            for (let eb = 0; eb < extra; eb++) effectiveColRows[eb % rm.cols] = (effectiveColRows[eb % rm.cols] || 0) + 1;
+        }
+        const totalRenderedBenches = effectiveColRows.reduce((a, b) => a + b, 0);
+
+        const slots = [];
+        for (let b = 0; b < totalRenderedBenches; b++) {
+            for (let s = 0; s < perBench; s++) {
+                slots.push(laneLists[s][b] || null);
+            }
+        }
+
         const roomGrp = summaryGroups.find(g => String(g.roomNo) === String(rm.roomNo));
-        window.roomVisualData[rm.roomNo] = { rm, roomItems: roomGrp ? roomGrp.items : [], studentCount: students.length, selTitle, selDate: dispDate, selSess, perBench, effectiveColRows: cRows, slots, initialSlots: [...slots] };
+        window.roomVisualData[rm.roomNo] = {
+            rm,
+            roomItems: roomGrp ? roomGrp.items : [],
+            studentCount: students.length,
+            selTitle,
+            selDate: dispDate,
+            selSess,
+            perBench,
+            effectiveColRows,
+            slots,
+            initialSlots: slots.map(x => x ? { ...x } : null)
+        };
     });
 
     renderAllVisualRooms();
     document.getElementById('generatedOutputArea').classList.remove('hidden');
 }
 
+const CLASS_COLOR_PALETTE = [
+    { bg: "#dbeafe", border: "#2563eb", text: "#1e3a8a", badge: "#1d4ed8" },
+    { bg: "#fef3c7", border: "#d97706", text: "#78350f", badge: "#b45309" },
+    { bg: "#d1fae5", border: "#059669", text: "#064e3b", badge: "#047857" },
+    { bg: "#f3e8ff", border: "#9333ea", text: "#581c87", badge: "#7e22ce" },
+    { bg: "#ffe4e6", border: "#e11d48", text: "#881337", badge: "#be123c" },
+    { bg: "#cffafe", border: "#0891b2", text: "#164e63", badge: "#0e7490" },
+    { bg: "#ffedd5", border: "#ea580c", text: "#7c2d12", badge: "#c2410c" },
+    { bg: "#ccfbf1", border: "#0d9488", text: "#134e4a", badge: "#0f766e" }
+];
+
+function buildSingleRoomHtml(rNo) {
+    const data = window.roomVisualData[rNo];
+    if (!data) return '';
+    const { rm, roomItems, studentCount, selTitle, selDate, selSess, perBench, effectiveColRows, slots } = data;
+
+    const uniqueClasses = [];
+    slots.forEach(stu => { if (stu && !uniqueClasses.includes(stu.classLabel)) uniqueClasses.push(stu.classLabel); });
+    const classColorMap = {};
+    uniqueClasses.forEach((cls, idx) => {
+        classColorMap[cls] = { palette: CLASS_COLOR_PALETTE[idx % CLASS_COLOR_PALETTE.length], bwAccent: (idx % 2 === 1) };
+    });
+
+    const legendItemsHtml = uniqueClasses.map(cls => {
+        const p = classColorMap[cls].palette;
+        return `<span style="background-color:${p.bg}; border:1.5px solid ${p.border}; color:${p.text};" class="px-2 py-0.5 rounded text-[11px] font-bold inline-flex items-center gap-1">
+            <span style="background-color:${p.badge};" class="w-2.5 h-2.5 rounded-full inline-block"></span>${cls}
+        </span>`;
+    }).join('');
+
+    let seatIdx = 0;
+    const colsHtml = effectiveColRows.map((rowsCnt, cIdx) => {
+        let benches = '';
+        for (let r = 0; r < rowsCnt; r++) {
+            let seats = '';
+            for (let s = 0; s < perBench; s++) {
+                const currentIdx = seatIdx++;
+                const stu = slots[currentIdx];
+                const isSelected = window.selectedSeatSwap && window.selectedSeatSwap.roomNo === rNo && window.selectedSeatSwap.idx === currentIdx;
+                const clsInfo = stu ? classColorMap[stu.classLabel] : null;
+                const style = stu
+                    ? `background-color:${clsInfo.palette.bg}; border-color:${clsInfo.palette.border}; color:${clsInfo.palette.text};`
+                    : `background-color:#ffffff; border-style:dashed; border-color:#cbd5e1; color:#94a3b8;`;
+                const badgeStyle = stu ? `background-color:${clsInfo.palette.badge};` : `background-color:#64748b;`;
+                const ring = isSelected ? "ring-4 ring-rose-600 scale-105" : "hover:ring-2 hover:ring-blue-600";
+
+                seats += `
+                    <div draggable="true"
+                         ondragstart="onSeatDragStart(event, '${rNo}', ${currentIdx})"
+                         ondragover="onSeatDragOver(event)"
+                         ondrop="onSeatDrop(event, '${rNo}', ${currentIdx})"
+                         onclick="handleSeatClick('${rNo}', ${currentIdx})"
+                         style="${style}"
+                         title="இருக்கையை இழுத்து விடவும் அல்லது கிளிக் செய்து மாற்றவும்"
+                         class="${ring} ${stu && clsInfo.bwAccent ? 'seat-bw-accent' : ''} seat-cell-print border rounded py-0 px-0.5 cursor-pointer transition select-none flex items-center gap-0.5 overflow-hidden">
+                        <span style="${badgeStyle}" class="seat-num-badge inline-flex items-center justify-center w-3.5 h-3.5 rounded-full text-white text-[9px] font-bold shrink-0">${s + 1}</span>
+                        <div class="flex-1 text-center leading-tight truncate">
+                            ${stu ? `<div class="text-xs font-extrabold">${stu.roll}</div><div class="text-[9px] font-bold truncate">${stu.classLabel} [${stu.subject}]</div>` : '<span class="text-[10px]">---</span>'}
+                        </div>
+                    </div>
+                `;
+            }
+            benches += `
+                <div class="bench-card-print border border-slate-800 rounded p-0.5 mb-0.5 bg-slate-50 flex items-stretch gap-1">
+                    <div class="bench-row-badge w-4 shrink-0 bg-slate-800 text-white rounded flex items-center justify-center text-[9.5px] font-extrabold select-none">${r + 1}</div>
+                    <div class="flex-1" style="display:grid; grid-template-columns:repeat(${perBench}, minmax(0, 1fr)); gap:2px;">${seats}</div>
+                </div>
+            `;
+        }
+        return `<div><div class="bw-print-box text-center font-bold text-[11px] mb-1 bg-slate-200 border border-slate-500 py-0.5 rounded">வரிசை ${cIdx + 1} (Col ${cIdx + 1})</div>${benches}</div>`;
+    }).join('');
+
+    return `
+        <div class="bg-white p-3 md:p-4 rounded-xl shadow border-2 border-black print-compact-card avoid-break">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5 no-print">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-bold text-slate-700">🎨 வகுப்பு வண்ணங்கள் (இழுத்து மாற்றலாம்):</span>
+                    ${legendItemsHtml}
+                </div>
+                <button onclick="resetRoomSeats('${rNo}')" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-2.5 py-0.5 rounded">🔄 மீட்டமை (Reset)</button>
+            </div>
+            <div class="flex justify-between items-center border-b-2 border-black pb-1 mb-2">
+                <div class="bw-print-box bg-slate-900 text-white px-4 py-1 font-black text-3xl rounded border-2 border-black">ROOM ${rm.roomNo}</div>
+                <div class="text-center flex-1">
+                    <div class="font-extrabold text-base md:text-lg uppercase">${currentSchool.name}</div>
+                    <div class="text-xs md:text-sm font-extrabold">${selDate} | ${selTitle} | ${selSess}</div>
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(${rm.cols}, minmax(0, 1fr)); gap:8px;">${colsHtml}</div>
+        </div>
+    `;
+}
+
 function renderAllVisualRooms() {
     if (!window.roomVisualData) return;
-    document.getElementById('printableVisualCharts').innerHTML = Object.keys(window.roomVisualData).map(rNo => {
-        const d = window.roomVisualData[rNo];
-        let idx = 0;
-        const colsHtml = d.effectiveColRows.map((rowsCnt, cIdx) => {
-            let benches = '';
-            for (let r = 0; r < rowsCnt; r++) {
-                let seats = '';
-                for (let s = 0; s < d.perBench; s++) {
-                    const stu = d.slots[idx++];
-                    seats += `<div class="seat-cell-print border rounded p-0.5 text-center text-xs bg-blue-50">${stu ? `<b>${stu.roll}</b><div class="text-[9px]">${stu.classLabel}</div>` : '---'}</div>`;
-                }
-                benches += `<div class="bench-card-print border border-black rounded p-0.5 mb-0.5 grid gap-0.5" style="grid-template-columns:repeat(${d.perBench},1fr)">${seats}</div>`;
-            }
-            return `<div><div class="text-center font-bold text-xs bg-slate-200 mb-1">Col ${cIdx + 1}</div>${benches}</div>`;
-        }).join('');
-        return `
-            <div class="page-break bg-white p-3 rounded-xl border-2 border-black print-compact-card avoid-break">
-                <div class="flex justify-between items-center border-b-2 border-black pb-1 mb-2">
-                    <div class="bg-black text-white px-3 py-1 font-black text-2xl">ROOM ${d.rm.roomNo}</div>
-                    <div class="text-center flex-1"><div class="font-black">${currentSchool.name}</div><div class="text-xs font-bold">${d.selDate} | ${d.selTitle} | ${d.selSess}</div></div>
-                </div>
-                <div style="display:grid; grid-template-columns:repeat(${d.rm.cols},1fr); gap:8px;">${colsHtml}</div>
-            </div>
-        `;
-    }).join('');
+    document.getElementById('printableVisualCharts').innerHTML = Object.keys(window.roomVisualData)
+        .map(rNo => `<div id="roomCardContainer_${rNo}" class="page-break">${buildSingleRoomHtml(rNo)}</div>`)
+        .join('');
+}
+
+function swapSeatsInRoom(rNo, idxA, idxB) {
+    const data = window.roomVisualData[rNo];
+    if (!data || idxA === idxB) return;
+    const temp = data.slots[idxA];
+    data.slots[idxA] = data.slots[idxB];
+    data.slots[idxB] = temp;
+    window.selectedSeatSwap = null;
+    const container = document.getElementById(`roomCardContainer_${rNo}`);
+    if (container) container.innerHTML = buildSingleRoomHtml(rNo);
+}
+
+function handleSeatClick(rNo, idx) {
+    if (!window.selectedSeatSwap) {
+        window.selectedSeatSwap = { roomNo: rNo, idx };
+    } else if (window.selectedSeatSwap.roomNo === rNo) {
+        if (window.selectedSeatSwap.idx === idx) window.selectedSeatSwap = null;
+        else { swapSeatsInRoom(rNo, window.selectedSeatSwap.idx, idx); return; }
+    } else {
+        const prevRoom = window.selectedSeatSwap.roomNo;
+        window.selectedSeatSwap = { roomNo: rNo, idx };
+        const prevCont = document.getElementById(`roomCardContainer_${prevRoom}`);
+        if (prevCont) prevCont.innerHTML = buildSingleRoomHtml(prevRoom);
+    }
+    const currCont = document.getElementById(`roomCardContainer_${rNo}`);
+    if (currCont) currCont.innerHTML = buildSingleRoomHtml(rNo);
+}
+
+function onSeatDragStart(ev, rNo, idx) {
+    ev.dataTransfer.setData("text/plain", JSON.stringify({ roomNo: rNo, idx }));
+}
+function onSeatDragOver(ev) { ev.preventDefault(); }
+function onSeatDrop(ev, targetRoomNo, targetIdx) {
+    ev.preventDefault();
+    try {
+        const src = JSON.parse(ev.dataTransfer.getData("text/plain"));
+        if (src && src.roomNo === targetRoomNo) swapSeatsInRoom(targetRoomNo, src.idx, targetIdx);
+    } catch (e) {}
+}
+function resetRoomSeats(rNo) {
+    const data = window.roomVisualData[rNo];
+    if (!data) return;
+    data.slots = data.initialSlots.map(x => x ? { ...x } : null);
+    window.selectedSeatSwap = null;
+    const container = document.getElementById(`roomCardContainer_${rNo}`);
+    if (container) container.innerHTML = buildSingleRoomHtml(rNo);
 }
 
 function openAssignOtherDaysModal() { alert("தேர்வு அட்டவணையில் உள்ள பிற நாட்களுக்கு ஒதுக்கீடு நகலெடுக்கப்படும்."); }
-async function saveCurrentSeatingPlan() {
-    const examVal = document.getElementById('allocExamSelect').value;
-    if (!examVal) return;
-    const [date, session, title] = examVal.split('|');
-    const saved = getData(schoolDataKey('saved_seating'), []);
-    saved.unshift({ id: 'plan_' + Date.now(), planName: `${formatDisplayDate(date)} (${session})`, date, session, title, savedAt: nowStr(), activeRoomNos: getActiveRooms().map(r => r.roomNo), matrixState: JSON.parse(JSON.stringify(matrixState)), roomVisualData: window.roomVisualData || {} });
-    setData(schoolDataKey('saved_seating'), saved);
-    alert("✅ Cloud-ல் சேமிக்கப்பட்டது!");
-}
-async function refreshSavedPlansView() { await pullSchoolWorkspaceFromCloud(currentSchool.id); renderSavedPlansList(); }
-function renderSavedPlansList() {
-    const saved = getData(schoolDataKey('saved_seating'), []);
-    document.getElementById('savedPlansContainer').innerHTML = saved.length
-        ? saved.map(p => `<div class="border p-3 rounded-lg flex justify-between items-center"><div><b>${p.planName}</b> - ${p.title}</div><button onclick="deleteSavedSeatingPlan('${p.id}')" class="bg-red-600 text-white px-2.5 py-1 rounded text-xs">🗑️ நீக்கு</button></div>`).join('')
-        : `<div class="text-center text-slate-500 p-6">சேமித்த அமைப்புகள் இல்லை.</div>`;
-}
-function deleteSavedSeatingPlan(id) { setData(schoolDataKey('saved_seating'), getData(schoolDataKey('saved_seating'), []).filter(p => p.id !== id)); renderSavedPlansList(); }
-
 function setupDutyView() {
     const teachers = getData(schoolDataKey('teachers'), []);
     const rooms = getData(schoolDataKey('rooms'), []);
