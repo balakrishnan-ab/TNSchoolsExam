@@ -1425,7 +1425,7 @@ function generateFinalOutputs() {
                         </tbody>
                     </table>
                 </div>
-                <div class="print-sheet-page page-break print-compact-card pt-0.5">
+                <div class="print-sheet-page  print-compact-card pt-0.5">
                     ${examBannerHtml}
                     <table class="official-tbl">
                         <colgroup><col><col><col><col><col><col><col><col><col></colgroup>
