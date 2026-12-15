@@ -179,6 +179,22 @@ function initAllocationMatrix() {
 
     const strengths = getData(schoolDataKey('strength'), []);
     const classesMaster = getData(schoolDataKey('classes_master'), []);
+    const { stateKey: curStateKey, roomsKey: curRoomsKey } = getSessionMatrixStorageKeys(selDate, selSess);
+const savedDayState = getData(curStateKey, null);
+const savedDayRooms = getData(curRoomsKey, null);
+
+if (savedDayState && typeof savedDayState === 'object') {
+    matrixState = JSON.parse(JSON.stringify(savedDayState));
+}
+if (Array.isArray(savedDayRooms) && savedDayRooms.length > 0) {
+    document.querySelectorAll('.alloc-rm-cb').forEach(cb => {
+        cb.checked = savedDayRooms.includes(cb.value);
+    });
+    const cntEl = document.getElementById('allocRoomCount');
+    if (cntEl) cntEl.value = savedDayRooms.length;
+    refreshRoomPillStyles();
+}
+    
     const activeRooms = getActiveRooms();
     const rule = document.querySelector('input[name="genderRule"]:checked')?.value || 'strict';
 
