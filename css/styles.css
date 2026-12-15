@@ -62,6 +62,32 @@
         padding: 3px 4px !important;
         line-height: 1.2 !important;
     }
+
+    /* Compact Row Height Mode for Single-Page Print Fit */
+    body.print-compact-rows table.official-tbl th {
+        font-size: 9.5px !important;
+        padding: 1.5px 3px !important;
+        line-height: 1.02 !important;
+    }
+    body.print-compact-rows table.official-tbl td {
+        font-size: var(--print-row-font, 11.5px) !important;
+        padding: var(--print-row-pad-y, 1.5px) 4px !important;
+        line-height: var(--print-row-lh, 1.05) !important;
+    }
+    body.print-compact-rows .print-room-no {
+        font-size: 24px !important;
+        line-height: 1 !important;
+    }
+    body.print-compact-rows .print-roll-num,
+    body.print-compact-rows .print-room-total,
+    body.print-compact-rows .print-data-cell {
+        font-size: var(--print-row-font, 11.5px) !important;
+        line-height: var(--print-row-lh, 1.05) !important;
+    }
+    body.print-compact-rows .print-compact-card {
+        padding: 4px 6px !important;
+    }
+
     #schoolSection, #workView-allocate, #workView-duty, #workView-reports,
     #generatedOutputArea, #printableVisualCharts, #printableDutyAbstractArea, #printableReportsArea {
         max-width: 100% !important;
