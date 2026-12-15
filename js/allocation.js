@@ -447,13 +447,15 @@ function mapSourceCountsToCurrentColumns(sourceRowObj) {
         }
 
         const oldGenderPrefix = oldKey.startsWith('G_') ? 'Girls' : (oldKey.startsWith('B_') ? 'Boys' : (oldKey.startsWith('C_') ? 'All' : ''));
-        const candidate = matrixColumns.find(c => {
-            if (usedTargetKeys.has(c.key)) return false;
-            if (oldGenderPrefix === 'Girls' && c.gender === 'Girls') return true;
-            if (oldGenderPrefix === 'Boys' && c.gender === 'Boys') return true;
-            if (oldGenderPrefix === 'All' || c.gender === 'All') return true;
-            return false;
-        });
+        const candidate =
+            matrixColumns.find(c => !usedTargetKeys.has(c.key) && oldKey.includes(`_${c.subjectCode}`)) ||
+            matrixColumns.find(c => {
+                if (usedTargetKeys.has(c.key)) return false;
+                if (oldGenderPrefix === 'Girls' && c.gender === 'Girls') return true;
+                if (oldGenderPrefix === 'Boys' && c.gender === 'Boys') return true;
+                if (oldGenderPrefix === 'All' || c.gender === 'All') return true;
+                return false;
+            });
 
         if (candidate) {
             mapped[candidate.key] = (mapped[candidate.key] || 0) + cnt;
@@ -463,7 +465,6 @@ function mapSourceCountsToCurrentColumns(sourceRowObj) {
 
     return mapped;
 }
-
 function loadSelectedOtherExamAllocation() {
     const selVal = document.getElementById('loadFromOtherExamSelect')?.value || '';
     if (!selVal) {
