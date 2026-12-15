@@ -468,6 +468,14 @@
                     <button id="updateSavedPlanBtn" onclick="saveCurrentSeatingPlan(true)" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1 rounded-lg text-xs">🔄 புதுப்பி</button>
                     <button onclick="window.print()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1 rounded-lg text-xs">🖨️ அச்சிடு</button>
                     <button onclick="openManualColWidthModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1 rounded-lg text-xs">📏 அகலம் & எழுத்து</button>
+               <label class="inline-flex items-center gap-1 text-xs font-bold bg-slate-100 border border-slate-300 px-2 py-1 rounded-lg">
+    <span>📐 வரிசை உயரம்:</span>
+    <select id="printRowHeightSelect" onchange="applyPrintRowHeightMode(this.value)" class="bg-white border rounded px-1.5 py-0.5 text-xs font-extrabold">
+        <option value="normal">இயல்பு</option>
+        <option value="compact" selected>குறைந்த உயரம்</option>
+        <option value="ultra">மிகக் குறைவு (1 பக்கம்)</option>
+    </select>
+</label>
                 </div>
                 <label class="text-xs font-bold"><input type="checkbox" id="printTwoRoomsPerPage" onchange="togglePrintTwoRoomsPerPage()"> 📄 2 அறைகள் / பக்கம்</label>
             </div>
