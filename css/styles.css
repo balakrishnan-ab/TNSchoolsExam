@@ -8,6 +8,25 @@
 }
 
 @media print {
+/* Fit into same page if space allows; otherwise move cleanly to next page */
+    #printableNoticeBoard .print-sheet-page,
+    #printableVisualCharts > div,
+    #printableVisualCharts .print-compact-card {
+        page-break-before: auto !important;
+        break-before: auto !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    /* Keep individual rows and bench cards intact when breaking across pages */
+    #printableNoticeBoard tr,
+    #printableVisualCharts .bench-card-print {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+}
     .no-print { display: none !important; }
     .page-break { page-break-before: always; break-before: page; }
     .avoid-break { page-break-inside: avoid; break-inside: avoid; }
