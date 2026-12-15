@@ -454,6 +454,9 @@
                     <select id="maxClassesPerRoom" class="border rounded px-2 py-1 text-xs font-bold bg-white">
                         <option value="1">1 வகுப்பு</option><option value="2">2 வகுப்புகள்</option><option value="3" selected>3 வகுப்புகள்</option><option value="99">All</option>
                     </select>
+                    <button type="button" onclick="clearAllocationMatrix()" class="bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-extrabold px-3 py-1 rounded-lg text-xs">🧹 Clear</button>
+<button type="button" onclick="openAssignOtherDaysModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-3 py-1 rounded-lg text-xs">📅 பிற நாட்களுக்குப் பொருத்து</button>
+                    
                     <button type="button" onclick="autoFillMatrix()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-3 py-1 rounded-lg text-xs">⚡ தானாக நிரப்பு</button>
                 </div>
             </div>
