@@ -63,29 +63,62 @@
         line-height: 1.2 !important;
     }
 
-    /* Compact Row Height Mode for Single-Page Print Fit */
+    /* Fit each of the first two Notice Board sheets into 1 A4 page & control row height */
+    #printableNoticeBoard .print-sheet-page {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        max-height: 274mm !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+    }
+
+    #printableNoticeBoard .print-sheet-page table.official-tbl th,
+    #printableNoticeBoard .print-sheet-page table.official-tbl td {
+        padding-top: var(--print-row-pad-y, 1.5px) !important;
+        padding-bottom: var(--print-row-pad-y, 1.5px) !important;
+        padding-left: 3px !important;
+        padding-right: 3px !important;
+        font-size: var(--print-row-font, 11px) !important;
+        line-height: var(--print-row-lh, 1.05) !important;
+    }
+
+    #printableNoticeBoard .print-sheet-page .print-room-no {
+        font-size: var(--print-room-font, 22px) !important;
+        line-height: 1 !important;
+        padding: 1px 3px !important;
+    }
+
+    #printableNoticeBoard .print-sheet-page .print-roll-num,
+    #printableNoticeBoard .print-sheet-page .print-room-total,
+    #printableNoticeBoard .print-sheet-page .print-data-cell,
+    #printableNoticeBoard .print-sheet-page .print-qp-cell {
+        font-size: var(--print-row-font, 11px) !important;
+        line-height: var(--print-row-lh, 1.05) !important;
+    }
+
     body.print-compact-rows table.official-tbl th {
         font-size: 9.5px !important;
         padding: 1.5px 3px !important;
         line-height: 1.02 !important;
     }
     body.print-compact-rows table.official-tbl td {
-        font-size: var(--print-row-font, 11.5px) !important;
-        padding: var(--print-row-pad-y, 1.5px) 4px !important;
-        line-height: var(--print-row-lh, 1.05) !important;
+        font-size: var(--print-row-font, 10.5px) !important;
+        padding: var(--print-row-pad-y, 1.2px) 3px !important;
+        line-height: var(--print-row-lh, 1.03) !important;
     }
     body.print-compact-rows .print-room-no {
-        font-size: 24px !important;
+        font-size: var(--print-room-font, 22px) !important;
         line-height: 1 !important;
     }
     body.print-compact-rows .print-roll-num,
     body.print-compact-rows .print-room-total,
     body.print-compact-rows .print-data-cell {
-        font-size: var(--print-row-font, 11.5px) !important;
-        line-height: var(--print-row-lh, 1.05) !important;
+        font-size: var(--print-row-font, 10.5px) !important;
+        line-height: var(--print-row-lh, 1.03) !important;
     }
-    body.print-compact-rows .print-compact-card {
-        padding: 4px 6px !important;
+    body.print-compact-rows .print-compact-card,
+    body.print-compact-rows #printableNoticeBoard .print-sheet-page {
+        padding: 3px 5px !important;
     }
 
     #schoolSection, #workView-allocate, #workView-duty, #workView-reports,
