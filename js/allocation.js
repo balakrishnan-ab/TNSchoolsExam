@@ -931,6 +931,39 @@ function toggleQpSummaryVisibility() {
 // ---------------------------------------------------------
 // SAFE GENERATE FINAL OUTPUTS (WORKS EVEN WITHOUT OPTIONAL CHECKBOXES)
 // ---------------------------------------------------------
+
+function applyPrintRowHeightMode(mode = 'compact') {
+    const root = document.documentElement;
+    const body = document.body;
+
+    body.classList.remove('print-compact-rows');
+    if (mode === 'normal') {
+        root.style.setProperty('--print-row-pad-y', '3px');
+        root.style.setProperty('--print-row-font', '13.5px');
+        root.style.setProperty('--print-row-lh', '1.2');
+    } else if (mode === 'ultra') {
+        body.classList.add('print-compact-rows');
+        root.style.setProperty('--print-row-pad-y', '1px');
+        root.style.setProperty('--print-row-font', '10.5px');
+        root.style.setProperty('--print-row-lh', '1.0');
+    } else {
+        body.classList.add('print-compact-rows');
+        root.style.setProperty('--print-row-pad-y', '1.5px');
+        root.style.setProperty('--print-row-font', '11.5px');
+        root.style.setProperty('--print-row-lh', '1.05');
+    }
+
+    try {
+        localStorage.setItem('esp_print_row_height_mode', mode);
+    } catch (e) {}
+}
+
+function initPrintRowHeightControl() {
+    const savedMode = localStorage.getItem('esp_print_row_height_mode') || 'compact';
+    const sel = document.getElementById('printRowHeightSelect');
+    if (sel) sel.value = savedMode;
+    applyPrintRowHeightMode(savedMode);
+}
 function generateFinalOutputs() {
     try {
         togglePrintTwoRoomsPerPage();
