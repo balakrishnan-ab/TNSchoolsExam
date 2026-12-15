@@ -208,7 +208,6 @@ function initAllocationMatrix() {
     const savedDayState = getData(curStateKey, null);
     const savedDayRooms = getData(curRoomsKey, null);
 
-    // Reset matrixState cleanly so previous session counts do not bleed into this date
     matrixState = (savedDayState && typeof savedDayState === 'object')
         ? JSON.parse(JSON.stringify(savedDayState))
         : {};
@@ -426,7 +425,29 @@ function renderSessionLoadSelector() {
     `;
 }
 
-function mapSourceCountsToCurrentColumns(sourceRowObj) {
+function extractClassAndGenderFromKey(keyStr) {
+    const raw = String(keyStr || '').trim();
+    let gender = 'All';
+    let rest = raw;
+
+    if (raw.startsWith('G_')) {
+        gender = 'Girls';
+        rest = raw.slice(2);
+    } else if (raw.startsWith('B_')) {
+        gender = 'Boys';
+        rest = raw.slice(2);
+    } else if (raw.startsWith('C_')) {
+        gender = 'All';
+        rest = raw.slice(2);
+    }
+
+    const parts = rest.split('_');
+    const strengthId = parts[0] || '';
+    const subjectCode = parts.length > 1 ? parts[parts.length - 1] : '';
+    return { gender, strengthId, subjectCode, raw };
+}
+
+function mapSourceCountsToCurrentColumns(sourceRowObj, sourceClassLookup = {}) {
     const mapped = {};
     matrixColumns.forEach(col => {
         mapped[col.key] = 0;
@@ -440,31 +461,62 @@ function mapSourceCountsToCurrentColumns(sourceRowObj) {
         const cnt = parseInt(rawVal, 10) || 0;
         if (cnt <= 0) return;
 
-        if (matrixColumns.some(c => c.key === oldKey)) {
-            mapped[oldKey] = cnt;
-            usedTargetKeys.add(oldKey);
-            return;
+        // 1. Exact column key match first
+        let targetCol = matrixColumns.find(c => c.key === oldKey);
+
+        // 2. Match by classLabel + gender (preserves exact class & section across different subjects)
+        const info = extractClassAndGenderFromKey(oldKey);
+        const srcClassLabel = String(sourceClassLookup[oldKey] || '').trim();
+
+        if (!targetCol && srcClassLabel) {
+            targetCol = matrixColumns.find(c =>
+                !usedTargetKeys.has(c.key) &&
+                normClsName(c.classLabel) === normClsName(srcClassLabel) &&
+                (info.gender === 'All' || c.gender === info.gender || c.gender === 'All')
+            ) || matrixColumns.find(c =>
+                !usedTargetKeys.has(c.key) &&
+                normClsName(c.classLabel) === normClsName(srcClassLabel)
+            );
         }
 
-        const oldGenderPrefix = oldKey.startsWith('G_') ? 'Girls' : (oldKey.startsWith('B_') ? 'Boys' : (oldKey.startsWith('C_') ? 'All' : ''));
-        const candidate =
-            matrixColumns.find(c => !usedTargetKeys.has(c.key) && oldKey.includes(`_${c.subjectCode}`)) ||
-            matrixColumns.find(c => {
+        // 3. Match by strength ID + gender
+        if (!targetCol && info.strengthId) {
+            targetCol = matrixColumns.find(c => {
                 if (usedTargetKeys.has(c.key)) return false;
-                if (oldGenderPrefix === 'Girls' && c.gender === 'Girls') return true;
-                if (oldGenderPrefix === 'Boys' && c.gender === 'Boys') return true;
-                if (oldGenderPrefix === 'All' || c.gender === 'All') return true;
-                return false;
+                const tInfo = extractClassAndGenderFromKey(c.key);
+                return tInfo.strengthId === info.strengthId &&
+                    (info.gender === 'All' || c.gender === info.gender || c.gender === 'All');
             });
+        }
 
-        if (candidate) {
-            mapped[candidate.key] = (mapped[candidate.key] || 0) + cnt;
-            usedTargetKeys.add(candidate.key);
+        // 4. Match by subject code + gender
+        if (!targetCol && info.subjectCode) {
+            targetCol = matrixColumns.find(c =>
+                !usedTargetKeys.has(c.key) &&
+                String(c.subjectCode || '').toUpperCase() === String(info.subjectCode || '').toUpperCase() &&
+                (info.gender === 'All' || c.gender === info.gender || c.gender === 'All')
+            );
+        }
+
+        // 5. Fallback to matching gender column
+        if (!targetCol) {
+            targetCol = matrixColumns.find(c => {
+                if (usedTargetKeys.has(c.key)) return false;
+                if (info.gender === 'Girls') return c.gender === 'Girls';
+                if (info.gender === 'Boys') return c.gender === 'Boys';
+                return true;
+            });
+        }
+
+        if (targetCol) {
+            mapped[targetCol.key] = (mapped[targetCol.key] || 0) + cnt;
+            usedTargetKeys.add(targetCol.key);
         }
     });
 
     return mapped;
 }
+
 function loadSelectedOtherExamAllocation() {
     const selVal = document.getElementById('loadFromOtherExamSelect')?.value || '';
     if (!selVal) {
@@ -474,6 +526,8 @@ function loadSelectedOtherExamAllocation() {
 
     let srcMatrix = null;
     let srcRooms = null;
+    let srcDate = '';
+    let srcSess = '';
 
     if (selVal.startsWith('PLAN::')) {
         const planId = selVal.replace('PLAN::', '');
@@ -481,12 +535,34 @@ function loadSelectedOtherExamAllocation() {
         if (!plan) return;
         srcMatrix = plan.matrixState || null;
         srcRooms = plan.activeRoomNos || null;
+        srcDate = String(plan.date || '').trim();
+        srcSess = String(plan.session || '').trim();
     } else if (selVal.startsWith('SESSION::')) {
         const [d, s] = selVal.replace('SESSION::', '').split('|');
-        const keys = getSessionMatrixStorageKeys(d, s);
+        srcDate = String(d || '').trim();
+        srcSess = String(s || '').trim();
+        const keys = getSessionMatrixStorageKeys(srcDate, srcSess);
         srcMatrix = getData(keys.stateKey, null);
         srcRooms = getData(keys.roomsKey, null);
     }
+
+    const sourceClassLookup = {};
+    const tt = getData(schoolDataKey('timetable'), []);
+    const strengths = getData(schoolDataKey('strength'), []);
+    const classesMaster = getData(schoolDataKey('classes_master'), []);
+    const srcTt = tt.filter(t => String(t.date || '').trim() === srcDate && String(t.session || '').trim() === srcSess);
+
+    strengths.forEach(st => {
+        const cm = classesMaster.find(c => normClsName(c.className) === normClsName(st.className));
+        const med = st.medium || cm?.medium || 'TM';
+        const lbl = `${String(st.className || '').trim()}(${med})`;
+        srcTt.forEach(t => {
+            const sCode = t.subjectCode || t.subject;
+            sourceClassLookup[`G_${st.id}_${sCode}`] = lbl;
+            sourceClassLookup[`B_${st.id}_${sCode}`] = lbl;
+            sourceClassLookup[`C_${st.id}_${sCode}`] = lbl;
+        });
+    });
 
     if (Array.isArray(srcRooms) && srcRooms.length > 0) {
         document.querySelectorAll('.alloc-rm-cb').forEach(cb => {
@@ -502,13 +578,13 @@ function loadSelectedOtherExamAllocation() {
 
     targetRooms.forEach(rm => {
         const rowSource = srcMatrix?.[rm.roomNo] || null;
-        nextState[rm.roomNo] = mapSourceCountsToCurrentColumns(rowSource);
+        nextState[rm.roomNo] = mapSourceCountsToCurrentColumns(rowSource, sourceClassLookup);
     });
 
     matrixState = nextState;
     persistCurrentSessionMatrix();
     renderMatrixTable();
-    alert("✅ தேர்ந்தெடுத்த ஒதுக்கீட்டின் எண்ணிக்கை அப்படியே கொணரப்பட்டது!");
+    alert("✅ வகுப்பு, பிரிவு மற்றும் அறை எண்ணிக்கை சரியாகப் பொருத்தப்பட்டது!");
 }
 
 function renderMatrixTable() {
