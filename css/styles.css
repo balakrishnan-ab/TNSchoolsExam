@@ -8,7 +8,7 @@
 }
 
 @media print {
-/* Fit into same page if space allows; otherwise move cleanly to next page */
+    /* Fit into same page if space allows; otherwise move cleanly to next page */
     #printableNoticeBoard .print-sheet-page,
     #printableVisualCharts > div,
     #printableVisualCharts .print-compact-card {
@@ -26,6 +26,7 @@
         page-break-inside: avoid !important;
         break-inside: avoid !important;
     }
+
     .no-print { display: none !important; }
     .page-break { page-break-before: always; break-before: page; }
     .avoid-break { page-break-inside: avoid; break-inside: avoid; }
@@ -81,12 +82,8 @@
         line-height: 1.2 !important;
     }
 
-    /* Fit each of the first two Notice Board sheets into 1 A4 page & control row height */
+    /* Control Notice Board row height & font without forcing fixed page height */
     #printableNoticeBoard .print-sheet-page {
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-        max-height: 274mm !important;
-        overflow: hidden !important;
         box-sizing: border-box !important;
     }
 
