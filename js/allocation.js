@@ -1464,6 +1464,41 @@ function toggleAllOtherDayTargets(flag) {
     });
 }
 
+function getSessionMatrixStorageKeys(dateStr, sessStr) {
+    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
+    const cyclePrefix = (typeof selectedExamCycleId !== 'undefined' && selectedExamCycleId && selectedExamCycleId !== 'default')
+        ? `esp_sdata_${schoolId}_${selectedExamCycleId}`
+        : `esp_sdata_${schoolId}`;
+    const tag = `${String(dateStr || '').trim()}_${String(sessStr || '').trim()}`;
+    return {
+        stateKey: `${cyclePrefix}_matrix_state_${tag}`,
+        roomsKey: `${cyclePrefix}_matrix_rooms_${tag}`
+    };
+}
+
+function loadSavedPresetForSelectedSession() {
+    const examVal = document.getElementById('allocExamSelect')?.value || '';
+    if (!examVal) return;
+
+    const [selDate, selSess] = examVal.split('|');
+    const { stateKey, roomsKey } = getSessionMatrixStorageKeys(selDate, selSess);
+    const savedState = getData(stateKey, null);
+    const savedRooms = getData(roomsKey, null);
+
+    if (savedState && typeof savedState === 'object') {
+        matrixState = JSON.parse(JSON.stringify(savedState));
+    }
+    if (Array.isArray(savedRooms) && savedRooms.length > 0) {
+        document.querySelectorAll('.alloc-rm-cb').forEach(cb => {
+            cb.checked = savedRooms.includes(cb.value);
+        });
+        const cntEl = document.getElementById('allocRoomCount');
+        if (cntEl) cntEl.value = savedRooms.length;
+        refreshRoomPillStyles();
+    }
+    renderMatrixTable();
+}
+
 function applyAllocationToSelectedOtherDays(sourceSessionKey) {
     const selectedKeys = Array.from(document.querySelectorAll('.other-day-target-cb:checked')).map(cb => cb.value);
     if (selectedKeys.length === 0) {
@@ -1474,24 +1509,48 @@ function applyAllocationToSelectedOtherDays(sourceSessionKey) {
     const activeRooms = getActiveRooms();
     const activeRoomNos = activeRooms.map(r => r.roomNo);
     const snapshotMatrix = JSON.parse(JSON.stringify(matrixState || {}));
+    const currentExamVal = document.getElementById('allocExamSelect')?.value || '';
+    const [, , curTitle = ''] = currentExamVal.split('|');
 
-    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
-    const cyclePrefix = (typeof selectedExamCycleId !== 'undefined' && selectedExamCycleId && selectedExamCycleId !== 'default')
-        ? `esp_sdata_${schoolId}_${selectedExamCycleId}`
-        : `esp_sdata_${schoolId}`;
-
+    const tt = getData(schoolDataKey('timetable'), []);
+    let savedPlans = getData(schoolDataKey('saved_seating'), []);
     let appliedCount = 0;
 
     selectedKeys.forEach(targetKey => {
         const [tDate, tSess] = targetKey.split('|');
-        const sessionTag = `${tDate}_${tSess}`;
-        setData(`${cyclePrefix}_matrix_state_${sessionTag}`, snapshotMatrix);
-        setData(`${cyclePrefix}_matrix_rooms_${sessionTag}`, activeRoomNos);
+        const { stateKey, roomsKey } = getSessionMatrixStorageKeys(tDate, tSess);
+
+        setData(stateKey, snapshotMatrix);
+        setData(roomsKey, activeRoomNos);
+
+        const matchedTt = tt.find(t => String(t.date || '').trim() === tDate && String(t.session || '').trim() === tSess);
+        const targetTitle = matchedTt?.title || curTitle || '';
+        const autoPlanName = `${formatDisplayDate(tDate)} - ${tSess} (பொருத்தப்பட்டது)`;
+
+        savedPlans = savedPlans.filter(p => !(p.date === tDate && p.session === tSess && p.autoApplied === true));
+        savedPlans.unshift({
+            id: "plan_" + Date.now() + "_" + appliedCount,
+            planName: autoPlanName,
+            date: tDate,
+            session: tSess,
+            title: targetTitle,
+            savedAt: nowStr(),
+            updatedAt: nowStr(),
+            autoApplied: true,
+            activeRoomNos: [...activeRoomNos],
+            matrixState: JSON.parse(JSON.stringify(snapshotMatrix)),
+            benchOrderMode: document.querySelector('input[name="benchOrderMode"]:checked')?.value || 'interleave',
+            useShortSub: Boolean(document.getElementById('useShortSubjectPrint')?.checked ?? true),
+            useShortTch: Boolean(document.getElementById('useShortTeacherPrint')?.checked ?? true),
+            roomVisualData: {}
+        });
+
         appliedCount++;
     });
 
+    setData(schoolDataKey('saved_seating'), savedPlans);
     closeAssignOtherDaysModal();
-    alert(`✅ ${appliedCount} தேர்வு நாட்களுக்குத் தற்போதைய ஒதுக்கீடு பொருத்தப்பட்டது!`);
+    alert(`✅ ${appliedCount} தேர்வு நாட்களுக்கு ஒதுக்கீடு பொருத்தப்பட்டு, தானாகவே சேமிக்கப்பட்டது!`);
 }
 function setupDutyView() {
     const teachers = getData(schoolDataKey('teachers'), []);
