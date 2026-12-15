@@ -1385,7 +1385,114 @@ function resetRoomSeats(rNo) {
     if (container) container.innerHTML = buildSingleRoomHtml(rNo);
 }
 
-function openAssignOtherDaysModal() { alert("தேர்வு அட்டவணையில் உள்ள பிற நாட்களுக்கு ஒதுக்கீடு நகலெடுக்கப்படும்."); }
+function openAssignOtherDaysModal() {
+    const currentExamVal = document.getElementById('allocExamSelect')?.value || '';
+    if (!currentExamVal) {
+        alert("முதலில் தற்போதைய தேதி & வேளையைத் தேர்ந்தெடுக்கவும்.");
+        return;
+    }
+
+    const [curDate, curSess] = currentExamVal.split('|');
+    const curSessionKey = `${String(curDate || '').trim()}|${String(curSess || '').trim()}`;
+    const tt = getData(schoolDataKey('timetable'), []);
+
+    const otherSessionsMap = new Map();
+    tt.forEach(t => {
+        const d = String(t.date || '').trim();
+        const s = String(t.session || '').trim();
+        const key = `${d}|${s}`;
+        if (d && s && key !== curSessionKey && !otherSessionsMap.has(key)) {
+            otherSessionsMap.set(key, `${formatDisplayDate(d)} (${s}) - ${t.title || ''}`);
+        }
+    });
+
+    const otherSessions = Array.from(otherSessionsMap.entries());
+    if (otherSessions.length === 0) {
+        alert("தேர்வு அட்டவணையில் பிற நாட்கள் / வேளைகள் எதுவும் இல்லை.");
+        return;
+    }
+
+    let modal = document.getElementById('assignOtherDaysModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'assignOtherDaysModal';
+        modal.className = 'fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print';
+        document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 space-y-4 border-2 border-blue-900 text-slate-800">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="text-base font-extrabold text-blue-950">📅 பிற தேர்வு நாட்களுக்கு ஒதுக்கீட்டைப் பொருத்து</h3>
+                <button type="button" onclick="closeAssignOtherDaysModal()" class="text-slate-500 hover:text-red-600 font-bold">✖</button>
+            </div>
+            <div class="text-xs bg-blue-50 border border-blue-200 rounded-lg p-2.5 font-semibold text-blue-950">
+                தற்போதைய தேர்வு: <b>${formatDisplayDate(curDate)} (${curSess})</b> — இந்த அறை ஒதுக்கீட்டைக் கீழே தேர்ந்தெடுக்கப்படும் நாட்களுக்குப் பொருத்தலாம்.
+            </div>
+            <div class="space-y-2 max-h-60 overflow-y-auto border rounded-xl p-2.5 bg-slate-50">
+                <div class="flex justify-between items-center pb-1 border-b text-xs font-bold">
+                    <span>பிற நாட்கள் / வேளைகளைத் தேர்ந்தெடுக்கவும்:</span>
+                    <div class="space-x-2">
+                        <button type="button" onclick="toggleAllOtherDayTargets(true)" class="text-blue-700 underline">அனைத்தும்</button>
+                        <button type="button" onclick="toggleAllOtherDayTargets(false)" class="text-slate-600 underline">நீக்கு</button>
+                    </div>
+                </div>
+                ${otherSessions.map(([key, label]) => `
+                    <label class="flex items-center gap-2 bg-white border rounded-lg px-3 py-2 text-xs font-bold cursor-pointer hover:bg-blue-50">
+                        <input type="checkbox" class="other-day-target-cb accent-blue-700 w-4 h-4" value="${key}" checked>
+                        <span>${label}</span>
+                    </label>
+                `).join('')}
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="closeAssignOtherDaysModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-lg text-xs">ரத்து</button>
+                <button type="button" onclick="applyAllocationToSelectedOtherDays('${curSessionKey}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-xs">✅ அப்படியே பொருத்து</button>
+            </div>
+        </div>
+    `;
+
+    modal.classList.remove('hidden');
+}
+
+function closeAssignOtherDaysModal() {
+    document.getElementById('assignOtherDaysModal')?.classList.add('hidden');
+}
+
+function toggleAllOtherDayTargets(flag) {
+    document.querySelectorAll('.other-day-target-cb').forEach(cb => {
+        cb.checked = flag;
+    });
+}
+
+function applyAllocationToSelectedOtherDays(sourceSessionKey) {
+    const selectedKeys = Array.from(document.querySelectorAll('.other-day-target-cb:checked')).map(cb => cb.value);
+    if (selectedKeys.length === 0) {
+        alert("குறைந்தது ஒரு தேர்வு நாளையாவது தேர்ந்தெடுக்கவும்.");
+        return;
+    }
+
+    const activeRooms = getActiveRooms();
+    const activeRoomNos = activeRooms.map(r => r.roomNo);
+    const snapshotMatrix = JSON.parse(JSON.stringify(matrixState || {}));
+
+    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
+    const cyclePrefix = (typeof selectedExamCycleId !== 'undefined' && selectedExamCycleId && selectedExamCycleId !== 'default')
+        ? `esp_sdata_${schoolId}_${selectedExamCycleId}`
+        : `esp_sdata_${schoolId}`;
+
+    let appliedCount = 0;
+
+    selectedKeys.forEach(targetKey => {
+        const [tDate, tSess] = targetKey.split('|');
+        const sessionTag = `${tDate}_${tSess}`;
+        setData(`${cyclePrefix}_matrix_state_${sessionTag}`, snapshotMatrix);
+        setData(`${cyclePrefix}_matrix_rooms_${sessionTag}`, activeRoomNos);
+        appliedCount++;
+    });
+
+    closeAssignOtherDaysModal();
+    alert(`✅ ${appliedCount} தேர்வு நாட்களுக்குத் தற்போதைய ஒதுக்கீடு பொருத்தப்பட்டது!`);
+}
 function setupDutyView() {
     const teachers = getData(schoolDataKey('teachers'), []);
     const rooms = getData(schoolDataKey('rooms'), []);
