@@ -26,7 +26,6 @@
         page-break-inside: avoid !important;
         break-inside: avoid !important;
     }
-}
     .no-print { display: none !important; }
     .page-break { page-break-before: always; break-before: page; }
     .avoid-break { page-break-inside: avoid; break-inside: avoid; }
