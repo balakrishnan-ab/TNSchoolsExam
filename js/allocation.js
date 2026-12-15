@@ -49,6 +49,28 @@ function moveMatrixColumn(colKey, direction) {
     renderMatrixTable();
 }
 
+function getSessionMatrixStorageKeys(dateStr, sessStr) {
+    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
+    const cyclePrefix = (typeof selectedExamCycleId !== 'undefined' && selectedExamCycleId && selectedExamCycleId !== 'default')
+        ? `esp_sdata_${schoolId}_${selectedExamCycleId}`
+        : `esp_sdata_${schoolId}`;
+    const tag = `${String(dateStr || '').trim()}_${String(sessStr || '').trim()}`;
+    return {
+        stateKey: `${cyclePrefix}_matrix_state_${tag}`,
+        roomsKey: `${cyclePrefix}_matrix_rooms_${tag}`
+    };
+}
+
+function persistCurrentSessionMatrix() {
+    const examVal = document.getElementById('allocExamSelect')?.value || '';
+    if (!examVal) return;
+    const [selDate, selSess] = examVal.split('|');
+    if (!selDate || !selSess) return;
+    const { stateKey, roomsKey } = getSessionMatrixStorageKeys(selDate, selSess);
+    setData(stateKey, JSON.parse(JSON.stringify(matrixState || {})));
+    setData(roomsKey, getActiveRooms().map(r => r.roomNo));
+}
+
 function setupAllocationView() {
     const tt = getData(schoolDataKey('timetable'), []);
     const rooms = getData(schoolDataKey('rooms'), []);
@@ -143,6 +165,7 @@ function clearAllocationMatrix() {
         matrixState[rm.roomNo] = {};
         matrixColumns.forEach(col => matrixState[rm.roomNo][col.key] = 0);
     });
+    persistCurrentSessionMatrix();
     renderMatrixTable();
 }
 
@@ -150,6 +173,7 @@ function initAllocationMatrix() {
     const examVal = document.getElementById('allocExamSelect')?.value || '';
     if (!examVal) {
         matrixColumns = [];
+        matrixState = {};
         const gEl = document.getElementById('statGirls');
         const bEl = document.getElementById('statBoys');
         const tEl = document.getElementById('statTotal');
@@ -159,6 +183,7 @@ function initAllocationMatrix() {
         if (tEl) tEl.textContent = '0';
         if (cEl) cEl.textContent = getActiveRooms().reduce((a, r) => a + (parseInt(r.capacity) || 0), 0);
         renderMatrixTable();
+        renderSessionLoadSelector();
         return;
     }
 
@@ -180,21 +205,23 @@ function initAllocationMatrix() {
     const strengths = getData(schoolDataKey('strength'), []);
     const classesMaster = getData(schoolDataKey('classes_master'), []);
     const { stateKey: curStateKey, roomsKey: curRoomsKey } = getSessionMatrixStorageKeys(selDate, selSess);
-const savedDayState = getData(curStateKey, null);
-const savedDayRooms = getData(curRoomsKey, null);
+    const savedDayState = getData(curStateKey, null);
+    const savedDayRooms = getData(curRoomsKey, null);
 
-if (savedDayState && typeof savedDayState === 'object') {
-    matrixState = JSON.parse(JSON.stringify(savedDayState));
-}
-if (Array.isArray(savedDayRooms) && savedDayRooms.length > 0) {
-    document.querySelectorAll('.alloc-rm-cb').forEach(cb => {
-        cb.checked = savedDayRooms.includes(cb.value);
-    });
-    const cntEl = document.getElementById('allocRoomCount');
-    if (cntEl) cntEl.value = savedDayRooms.length;
-    refreshRoomPillStyles();
-}
-    
+    // Reset matrixState cleanly so previous session counts do not bleed into this date
+    matrixState = (savedDayState && typeof savedDayState === 'object')
+        ? JSON.parse(JSON.stringify(savedDayState))
+        : {};
+
+    if (Array.isArray(savedDayRooms) && savedDayRooms.length > 0) {
+        document.querySelectorAll('.alloc-rm-cb').forEach(cb => {
+            cb.checked = savedDayRooms.includes(cb.value);
+        });
+        const cntEl = document.getElementById('allocRoomCount');
+        if (cntEl) cntEl.value = savedDayRooms.length;
+        refreshRoomPillStyles();
+    }
+
     const activeRooms = getActiveRooms();
     const rule = document.querySelector('input[name="genderRule"]:checked')?.value || 'strict';
 
@@ -312,6 +339,175 @@ if (Array.isArray(savedDayRooms) && savedDayRooms.length > 0) {
     });
 
     renderMatrixTable();
+    renderSessionLoadSelector();
+}
+
+function getAvailableSavedAllocationsForLoad() {
+    const tt = getData(schoolDataKey('timetable'), []);
+    const savedPlans = getData(schoolDataKey('saved_seating'), []);
+    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
+    const cyclePrefix = (typeof selectedExamCycleId !== 'undefined' && selectedExamCycleId && selectedExamCycleId !== 'default')
+        ? `esp_sdata_${schoolId}_${selectedExamCycleId}`
+        : `esp_sdata_${schoolId}`;
+
+    const options = [];
+    const seen = new Set();
+
+    savedPlans.forEach(p => {
+        const d = String(p.date || '').trim();
+        const s = String(p.session || '').trim();
+        const key = `PLAN::${p.id}`;
+        if (!seen.has(key)) {
+            seen.add(key);
+            options.push({
+                value: key,
+                label: `💾 ${p.planName || `${formatDisplayDate(d)} (${s})`}`
+            });
+        }
+    });
+
+    const sessionKeys = new Set();
+    tt.forEach(t => {
+        const d = String(t.date || '').trim();
+        const s = String(t.session || '').trim();
+        if (d && s) sessionKeys.add(`${d}|${s}`);
+    });
+
+    sessionKeys.forEach(sk => {
+        const [d, s] = sk.split('|');
+        const st = getData(`${cyclePrefix}_matrix_state_${d}_${s}`, null);
+        const rms = getData(`${cyclePrefix}_matrix_rooms_${d}_${s}`, null);
+        const val = `SESSION::${d}|${s}`;
+        if ((st || Array.isArray(rms)) && !seen.has(val)) {
+            seen.add(val);
+            options.push({
+                value: val,
+                label: `📅 ${formatDisplayDate(d)} (${s})`
+            });
+        }
+    });
+
+    return options;
+}
+
+function renderSessionLoadSelector() {
+    const examVal = document.getElementById('allocExamSelect')?.value || '';
+    const [curDate, curSess] = examVal.split('|');
+    const curTag = `${String(curDate || '').trim()}|${String(curSess || '').trim()}`;
+
+    let bar = document.getElementById('sessionPresetLoadBar');
+    if (!bar) {
+        const matrixTbl = document.getElementById('matrixTable');
+        if (!matrixTbl || !matrixTbl.parentElement || !matrixTbl.parentElement.parentElement) return;
+        bar = document.createElement('div');
+        bar.id = 'sessionPresetLoadBar';
+        bar.className = 'flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 text-xs mb-2 no-print';
+        matrixTbl.parentElement.parentElement.insertBefore(bar, matrixTbl.parentElement);
+    }
+
+    const allOpts = getAvailableSavedAllocationsForLoad().filter(o => {
+        if (o.value.startsWith('SESSION::')) {
+            return o.value.replace('SESSION::', '') !== curTag;
+        }
+        return true;
+    });
+
+    bar.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-blue-950">📥 பிற தேர்விலிருந்து ஒதுக்கீட்டை எடு (Load):</span>
+            <select id="loadFromOtherExamSelect" class="border border-blue-300 rounded px-2 py-1 bg-white text-xs font-bold text-slate-900">
+                <option value="">-- சேமித்த ஒதுக்கீட்டைத் தேர்ந்தெடுக்கவும் (${allOpts.length}) --</option>
+                ${allOpts.map(o => `<option value="${o.value}">${o.label}</option>`).join('')}
+            </select>
+            <button type="button" onclick="loadSelectedOtherExamAllocation()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3 py-1 rounded text-xs">
+                📥 கொணர் (Load)
+            </button>
+        </div>
+    `;
+}
+
+function mapSourceCountsToCurrentColumns(sourceRowObj) {
+    const mapped = {};
+    matrixColumns.forEach(col => {
+        mapped[col.key] = 0;
+    });
+
+    if (!sourceRowObj || typeof sourceRowObj !== 'object') return mapped;
+
+    const usedTargetKeys = new Set();
+
+    Object.entries(sourceRowObj).forEach(([oldKey, rawVal]) => {
+        const cnt = parseInt(rawVal, 10) || 0;
+        if (cnt <= 0) return;
+
+        if (matrixColumns.some(c => c.key === oldKey)) {
+            mapped[oldKey] = cnt;
+            usedTargetKeys.add(oldKey);
+            return;
+        }
+
+        const oldGenderPrefix = oldKey.startsWith('G_') ? 'Girls' : (oldKey.startsWith('B_') ? 'Boys' : (oldKey.startsWith('C_') ? 'All' : ''));
+        const candidate = matrixColumns.find(c => {
+            if (usedTargetKeys.has(c.key)) return false;
+            if (oldGenderPrefix === 'Girls' && c.gender === 'Girls') return true;
+            if (oldGenderPrefix === 'Boys' && c.gender === 'Boys') return true;
+            if (oldGenderPrefix === 'All' || c.gender === 'All') return true;
+            return false;
+        });
+
+        if (candidate) {
+            mapped[candidate.key] = (mapped[candidate.key] || 0) + cnt;
+            usedTargetKeys.add(candidate.key);
+        }
+    });
+
+    return mapped;
+}
+
+function loadSelectedOtherExamAllocation() {
+    const selVal = document.getElementById('loadFromOtherExamSelect')?.value || '';
+    if (!selVal) {
+        alert("முதலில் கொணர்வதற்கான ஒதுக்கீட்டைத் தேர்ந்தெடுக்கவும்.");
+        return;
+    }
+
+    let srcMatrix = null;
+    let srcRooms = null;
+
+    if (selVal.startsWith('PLAN::')) {
+        const planId = selVal.replace('PLAN::', '');
+        const plan = getData(schoolDataKey('saved_seating'), []).find(p => String(p.id) === String(planId));
+        if (!plan) return;
+        srcMatrix = plan.matrixState || null;
+        srcRooms = plan.activeRoomNos || null;
+    } else if (selVal.startsWith('SESSION::')) {
+        const [d, s] = selVal.replace('SESSION::', '').split('|');
+        const keys = getSessionMatrixStorageKeys(d, s);
+        srcMatrix = getData(keys.stateKey, null);
+        srcRooms = getData(keys.roomsKey, null);
+    }
+
+    if (Array.isArray(srcRooms) && srcRooms.length > 0) {
+        document.querySelectorAll('.alloc-rm-cb').forEach(cb => {
+            cb.checked = srcRooms.includes(cb.value);
+        });
+        const cntEl = document.getElementById('allocRoomCount');
+        if (cntEl) cntEl.value = srcRooms.length;
+        refreshRoomPillStyles();
+    }
+
+    const targetRooms = getActiveRooms();
+    const nextState = {};
+
+    targetRooms.forEach(rm => {
+        const rowSource = srcMatrix?.[rm.roomNo] || null;
+        nextState[rm.roomNo] = mapSourceCountsToCurrentColumns(rowSource);
+    });
+
+    matrixState = nextState;
+    persistCurrentSessionMatrix();
+    renderMatrixTable();
+    alert("✅ தேர்ந்தெடுத்த ஒதுக்கீட்டின் எண்ணிக்கை அப்படியே கொணரப்பட்டது!");
 }
 
 function renderMatrixTable() {
@@ -404,6 +600,7 @@ function renderMatrixTable() {
 function updateMatrixCell(roomNo, colKey, val) {
     if (!matrixState[roomNo]) matrixState[roomNo] = {};
     matrixState[roomNo][colKey] = parseInt(val) || 0;
+    persistCurrentSessionMatrix();
     renderMatrixTable();
 }
 
@@ -511,6 +708,7 @@ function autoFillMatrix() {
         });
     });
 
+    persistCurrentSessionMatrix();
     renderMatrixTable();
 }
 
@@ -567,7 +765,9 @@ async function saveCurrentSeatingPlan(isUpdateExisting = false) {
                 roomVisualData: JSON.parse(JSON.stringify(window.roomVisualData))
             };
             setData(schoolDataKey('saved_seating'), savedPlans);
+            persistCurrentSessionMatrix();
             updateSavedPlanIndicator(savedPlans[idx]);
+            renderSessionLoadSelector();
             alert("✅ சேமித்த இருக்கை அமைப்பு வெற்றிகரமாகப் புதுப்பிக்கப்பட்டது!");
             return;
         }
@@ -601,7 +801,9 @@ async function saveCurrentSeatingPlan(isUpdateExisting = false) {
 
     savedPlans.unshift(planObj);
     setData(schoolDataKey('saved_seating'), savedPlans);
+    persistCurrentSessionMatrix();
     updateSavedPlanIndicator(planObj);
+    renderSessionLoadSelector();
     alert(`🎉 "${planObj.planName}" Cloud-ல் சேமிக்கப்பட்டது!`);
 }
 
@@ -643,7 +845,8 @@ function renderSavedPlansList() {
     }
 
     container.innerHTML = filtered.map(p => {
-        const totalStudents = Object.values(p.roomVisualData || {}).reduce((acc, r) => acc + (r.studentCount || 0), 0);
+        const totalStudents = Object.values(p.roomVisualData || {}).reduce((acc, r) => acc + (r.studentCount || 0), 0)
+            || Object.values(p.matrixState || {}).reduce((acc, row) => acc + Object.values(row || {}).reduce((s, v) => s + (parseInt(v, 10) || 0), 0), 0);
         const roomsList = (p.activeRoomNos || []).join(', ');
         return `
             <div class="border-2 border-slate-200 hover:border-blue-400 rounded-xl p-4 bg-white shadow-sm flex flex-wrap justify-between items-center gap-4">
@@ -737,6 +940,7 @@ function deleteSavedSeatingPlan(planId) {
     setData(schoolDataKey('saved_seating'), savedPlans.filter(p => p.id !== planId));
     if (currentLoadedPlanId === planId) updateSavedPlanIndicator(null);
     renderSavedPlansList();
+    renderSessionLoadSelector();
 }
 
 // ---------------------------------------------------------
@@ -944,10 +1148,6 @@ function toggleQpSummaryVisibility() {
     document.getElementById('qpSummaryPrintWrapper')?.classList.toggle('hidden', !(cb && cb.checked));
 }
 
-// ---------------------------------------------------------
-// SAFE GENERATE FINAL OUTPUTS (WORKS EVEN WITHOUT OPTIONAL CHECKBOXES)
-// ---------------------------------------------------------
-
 function applyPrintRowHeightMode(mode = 'compact') {
     const root = document.documentElement;
     const body = document.body;
@@ -957,17 +1157,23 @@ function applyPrintRowHeightMode(mode = 'compact') {
         root.style.setProperty('--print-row-pad-y', '3px');
         root.style.setProperty('--print-row-font', '13.5px');
         root.style.setProperty('--print-row-lh', '1.2');
+        root.style.setProperty('--print-room-font', '32px');
     } else if (mode === 'ultra') {
         body.classList.add('print-compact-rows');
-        root.style.setProperty('--print-row-pad-y', '1px');
-        root.style.setProperty('--print-row-font', '10.5px');
+        root.style.setProperty('--print-row-pad-y', '0.5px');
+        root.style.setProperty('--print-row-font', '9.5px');
         root.style.setProperty('--print-row-lh', '1.0');
+        root.style.setProperty('--print-room-font', '18px');
     } else {
         body.classList.add('print-compact-rows');
-        root.style.setProperty('--print-row-pad-y', '1.5px');
-        root.style.setProperty('--print-row-font', '11.5px');
-        root.style.setProperty('--print-row-lh', '1.05');
+        root.style.setProperty('--print-row-pad-y', '1.2px');
+        root.style.setProperty('--print-row-font', '10.5px');
+        root.style.setProperty('--print-row-lh', '1.03');
+        root.style.setProperty('--print-room-font', '22px');
     }
+
+    const sel = document.getElementById('printRowHeightSelect');
+    if (sel && sel.value !== mode) sel.value = mode;
 
     try {
         localStorage.setItem('esp_print_row_height_mode', mode);
@@ -976,13 +1182,17 @@ function applyPrintRowHeightMode(mode = 'compact') {
 
 function initPrintRowHeightControl() {
     const savedMode = localStorage.getItem('esp_print_row_height_mode') || 'compact';
-    const sel = document.getElementById('printRowHeightSelect');
-    if (sel) sel.value = savedMode;
     applyPrintRowHeightMode(savedMode);
 }
+
+// ---------------------------------------------------------
+// SAFE GENERATE FINAL OUTPUTS (WORKS EVEN WITHOUT OPTIONAL CHECKBOXES)
+// ---------------------------------------------------------
 function generateFinalOutputs() {
     try {
         togglePrintTwoRoomsPerPage();
+        const activeHeightMode = document.getElementById('printRowHeightSelect')?.value || localStorage.getItem('esp_print_row_height_mode') || 'compact';
+        applyPrintRowHeightMode(activeHeightMode);
         updateSavedPlanIndicator(null);
 
         const examSel = document.getElementById('allocExamSelect');
@@ -1480,18 +1690,6 @@ function toggleAllOtherDayTargets(flag) {
     });
 }
 
-function getSessionMatrixStorageKeys(dateStr, sessStr) {
-    const schoolId = (typeof currentSchool !== 'undefined' && currentSchool?.id) ? currentSchool.id : 'default';
-    const cyclePrefix = (typeof selectedExamCycleId !== 'undefined' && selectedExamCycleId && selectedExamCycleId !== 'default')
-        ? `esp_sdata_${schoolId}_${selectedExamCycleId}`
-        : `esp_sdata_${schoolId}`;
-    const tag = `${String(dateStr || '').trim()}_${String(sessStr || '').trim()}`;
-    return {
-        stateKey: `${cyclePrefix}_matrix_state_${tag}`,
-        roomsKey: `${cyclePrefix}_matrix_rooms_${tag}`
-    };
-}
-
 function loadSavedPresetForSelectedSession() {
     const examVal = document.getElementById('allocExamSelect')?.value || '';
     if (!examVal) return;
@@ -1566,8 +1764,10 @@ function applyAllocationToSelectedOtherDays(sourceSessionKey) {
 
     setData(schoolDataKey('saved_seating'), savedPlans);
     closeAssignOtherDaysModal();
+    renderSessionLoadSelector();
     alert(`✅ ${appliedCount} தேர்வு நாட்களுக்கு ஒதுக்கீடு பொருத்தப்பட்டு, தானாகவே சேமிக்கப்பட்டது!`);
 }
+
 function setupDutyView() {
     const teachers = getData(schoolDataKey('teachers'), []);
     const rooms = getData(schoolDataKey('rooms'), []);
