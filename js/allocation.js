@@ -134,7 +134,8 @@ function onRoomCheckboxToggle() {
     const cntEl = document.getElementById('allocRoomCount');
     if (cntEl) cntEl.value = document.querySelectorAll('.alloc-rm-cb:checked').length;
     refreshRoomPillStyles();
-    initAllocationMatrix();
+    persistCurrentSessionMatrix();
+    initAllocationMatrix(true);
 }
 
 function toggleAllAllocRooms(flag) {
@@ -143,17 +144,21 @@ function toggleAllAllocRooms(flag) {
     const cntEl = document.getElementById('allocRoomCount');
     if (cntEl) cntEl.value = flag ? cbs.length : 0;
     refreshRoomPillStyles();
-    initAllocationMatrix();
+    persistCurrentSessionMatrix();
+    initAllocationMatrix(true);
 }
 
 function applyRoomCountSelection() {
-    const count = Math.max(0, parseInt(document.getElementById('allocRoomCount')?.value) || 0);
+    const count = Math.max(0, parseInt(document.getElementById('allocRoomCount')?.value, 10) || 0);
     const cbs = document.querySelectorAll('.alloc-rm-cb');
     cbs.forEach((cb, i) => cb.checked = (i < count));
+    if (document.getElementById('allocRoomCount')) {
+        document.getElementById('allocRoomCount').value = count;
+    }
     refreshRoomPillStyles();
-    initAllocationMatrix();
+    persistCurrentSessionMatrix();
+    initAllocationMatrix(true);
 }
-
 function getActiveRooms() {
     const rooms = getData(schoolDataKey('rooms'), []);
     const checkedNos = Array.from(document.querySelectorAll('.alloc-rm-cb:checked')).map(cb => cb.value);
@@ -169,7 +174,7 @@ function clearAllocationMatrix() {
     renderMatrixTable();
 }
 
-function initAllocationMatrix() {
+function initAllocationMatrix(skipSavedRooms = false) {
     const examVal = document.getElementById('allocExamSelect')?.value || '';
     if (!examVal) {
         matrixColumns = [];
@@ -212,15 +217,17 @@ function initAllocationMatrix() {
         ? JSON.parse(JSON.stringify(savedDayState))
         : {};
 
-    if (Array.isArray(savedDayRooms) && savedDayRooms.length > 0) {
-        document.querySelectorAll('.alloc-rm-cb').forEach(cb => {
-            cb.checked = savedDayRooms.includes(cb.value);
-        });
-        const cntEl = document.getElementById('allocRoomCount');
-        if (cntEl) cntEl.value = savedDayRooms.length;
-        refreshRoomPillStyles();
+    if (!skipSavedRooms && Array.isArray(savedDayRooms) && savedDayRooms.length > 0) {
+        const allCbs = Array.from(document.querySelectorAll('.alloc-rm-cb'));
+        if (allCbs.length > 0) {
+            allCbs.forEach(cb => {
+                cb.checked = savedDayRooms.includes(cb.value);
+            });
+            const cntEl = document.getElementById('allocRoomCount');
+            if (cntEl) cntEl.value = allCbs.filter(cb => cb.checked).length;
+            refreshRoomPillStyles();
+        }
     }
-
     const activeRooms = getActiveRooms();
     const rule = document.querySelector('input[name="genderRule"]:checked')?.value || 'strict';
 
@@ -593,11 +600,25 @@ function renderMatrixTable() {
     const allCols = matrixColumns.filter(c => c.gender === 'All');
 
     const remMap = {};
+    let totalAllocatedGirls = 0;
+    let totalAllocatedBoys = 0;
+    let totalAllocatedAll = 0;
+
     matrixColumns.forEach(col => {
         let used = 0;
-        activeRooms.forEach(rm => used += (parseInt(matrixState[rm.roomNo]?.[col.key]) || 0));
+        activeRooms.forEach(rm => {
+            const v = parseInt(matrixState[rm.roomNo]?.[col.key], 10) || 0;
+            used += v;
+        });
         remMap[col.key] = col.maxCount - used;
+        if (col.gender === 'Girls') totalAllocatedGirls += used;
+        else if (col.gender === 'Boys') totalAllocatedBoys += used;
+        else totalAllocatedAll += used;
     });
+
+    const grandAllocated = activeRooms.reduce((sum, rm) => {
+        return sum + matrixColumns.reduce((s, col) => s + (parseInt(matrixState[rm.roomNo]?.[col.key], 10) || 0), 0);
+    }, 0);
 
     let groupHeaderHtml = '';
     if (allCols.length > 0) {
@@ -609,17 +630,24 @@ function renderMatrixTable() {
         `;
     }
 
+    const totalSubInfo = allCols.length > 0
+        ? `ஒதுக்கீடு: ${totalAllocatedAll}`
+        : `👧${totalAllocatedGirls} | 👦${totalAllocatedBoys} (மொ:${grandAllocated})`;
+
     headEl.innerHTML = `
         <tr class="bg-slate-200 font-bold">
-            <th rowspan="3" class="sticky-room-col bg-slate-200 border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:46px; min-width:46px;">Room</th>
-            <th rowspan="3" class="border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:48px;">Cap</th>
-            <th rowspan="3" class="border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:56px;">Rows</th>
+            <th rowspan="2" class="sticky-room-col bg-slate-200 border border-slate-400 px-2 py-1.5 text-base font-black text-slate-950" style="width:58px; min-width:58px;">Room</th>
+            <th rowspan="3" class="border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:52px;">Cap</th>
+            <th rowspan="3" class="border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:60px;">Rows</th>
             ${groupHeaderHtml}
-            <th rowspan="3" class="sticky-total-col bg-emerald-100 border border-slate-400 px-1.5 py-1 text-sm font-black" style="width:54px; min-width:54px;">Total</th>
+            <th rowspan="2" class="sticky-total-col bg-emerald-100 border border-slate-400 px-2 py-1 text-base font-black text-emerald-950" style="width:86px; min-width:86px;">
+                <div>Total</div>
+                <div class="text-[11px] font-black text-emerald-800 leading-tight mt-0.5">${totalSubInfo}</div>
+            </th>
         </tr>
         <tr class="bg-amber-100 font-semibold">
             ${matrixColumns.map(c => `
-                <th class="border border-slate-400 px-1 py-1.5 text-sm font-black text-slate-950" style="min-width:74px; max-width:90px;">
+                <th class="border border-slate-400 px-1 py-1.5 text-sm font-black text-slate-950" style="min-width:78px; max-width:94px;">
                     <div class="leading-tight">${c.classLabel}</div>
                     <div class="text-xs font-extrabold text-slate-700">[${c.subjectCode}]</div>
                     <div class="flex justify-center gap-1 mt-1 no-print">
@@ -630,26 +658,28 @@ function renderMatrixTable() {
             `).join('')}
         </tr>
         <tr class="bg-slate-50 text-xs">
+            <th class="sticky-room-col bg-slate-100 border border-slate-400 px-1 py-1 text-xs font-black text-slate-800">${activeRooms.length} அறை</th>
             ${matrixColumns.map(c => {
                 const rem = remMap[c.key];
                 const badgeCls = rem === 0 ? 'text-emerald-700 font-black text-sm' : (rem < 0 ? 'text-red-600 font-black text-sm' : 'text-amber-900 font-black text-sm');
                 return `<th class="border border-slate-400 px-1 py-1"><span class="text-sm font-black text-slate-900">மொ: ${c.maxCount}</span><br><span class="${badgeCls}">மீ: ${rem}</span></th>`;
             }).join('')}
+            <th class="sticky-total-col bg-emerald-50 border border-slate-400 px-1 py-1 text-xs font-black text-emerald-950">${grandAllocated}</th>
         </tr>
     `;
 
     bodyEl.innerHTML = activeRooms.map(rm => {
         let rowSum = 0;
         const cells = matrixColumns.map(col => {
-            const val = parseInt(matrixState[rm.roomNo]?.[col.key]) || 0;
+            const val = parseInt(matrixState[rm.roomNo]?.[col.key], 10) || 0;
             rowSum += val;
-            return `<td class="border border-slate-400 p-0.5 bg-white">
+            return `<td class="border border-slate-400 p-1 bg-white">
                 <input type="text" inputmode="numeric" pattern="[0-9]*" value="${val}"
                     onfocus="this.select()"
                     onkeydown="if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();}"
                     onwheel="this.blur()"
                     onchange="updateMatrixCell('${rm.roomNo}', '${col.key}', this.value)"
-                    class="no-spin w-12 text-center border rounded py-1 px-0.5 font-black text-base ${val > 0 ? 'bg-yellow-50 border-amber-400 text-slate-950' : 'text-slate-500'}">
+                    class="no-spin matrix-num-input w-14 text-center border-2 rounded py-1 px-1 font-black text-lg ${val > 0 ? 'bg-yellow-50 border-amber-500 text-slate-950' : 'border-slate-300 text-slate-600'}">
             </td>`;
         }).join('');
 
@@ -657,19 +687,17 @@ function renderMatrixTable() {
         const overCap = rowSum > rm.capacity;
         return `
             <tr>
-                <td class="sticky-room-col bg-slate-100 border border-slate-400 px-1.5 py-1 font-black text-base">${rm.roomNo}</td>
-                <td class="border border-slate-400 px-1 py-1 font-extrabold bg-white text-sm">${rm.capacity}</td>
-                <td class="border border-slate-400 px-1 py-1 text-xs font-bold bg-white whitespace-nowrap">${cRows.join('+')}</td>
+                <td class="sticky-room-col bg-slate-100 border border-slate-400 px-2 py-1.5 font-black text-xl text-slate-950">${rm.roomNo}</td>
+                <td class="border border-slate-400 px-1.5 py-1 font-extrabold bg-white text-sm">${rm.capacity}</td>
+                <td class="border border-slate-400 px-1.5 py-1 text-xs font-bold bg-white whitespace-nowrap">${cRows.join('+')}</td>
                 ${cells}
-                <td class="sticky-total-col border border-slate-400 px-1.5 py-1 font-black text-base ${overCap ? 'bg-red-200 text-red-900' : 'bg-emerald-50 text-emerald-900'}">
+                <td class="sticky-total-col border border-slate-400 px-2 py-1.5 font-black text-xl ${overCap ? 'bg-red-200 text-red-950' : 'bg-emerald-50 text-emerald-950'}">
                     ${rowSum}${overCap ? '⚠️' : ''}
                 </td>
             </tr>
         `;
     }).join('');
-}
-
-function updateMatrixCell(roomNo, colKey, val) {
+}function updateMatrixCell(roomNo, colKey, val) {
     if (!matrixState[roomNo]) matrixState[roomNo] = {};
     matrixState[roomNo][colKey] = parseInt(val) || 0;
     persistCurrentSessionMatrix();
