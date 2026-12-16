@@ -702,7 +702,7 @@ function renderMatrixTable() {
             </tr>
         `;
     }).join('');
-}}function updateMatrixCell(roomNo, colKey, val) {
+}function updateMatrixCell(roomNo, colKey, val) {
     if (!matrixState[roomNo]) matrixState[roomNo] = {};
     matrixState[roomNo][colKey] = parseInt(val) || 0;
     persistCurrentSessionMatrix();
