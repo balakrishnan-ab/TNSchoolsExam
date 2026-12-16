@@ -588,38 +588,10 @@ function loadSelectedOtherExamAllocation() {
     renderMatrixTable();
     alert("✅ வகுப்பு, பிரிவு மற்றும் அறை எண்ணிக்கை சரியாகப் பொருத்தப்பட்டது!");
 }
-function getGenderTheme(gender) {
-    if (gender === 'Girls') {
-        return {
-            subHeaderBg: '#fce7f3',
-            subHeaderBorder: '#f472b6',
-            infoBg: '#fdf2f8',
-            cellBg: '#fff7fb',
-            activeInputBg: '#fbcfe8',
-            activeInputBorder: '#db2777',
-            idleInputBorder: '#f9a8d4'
-        };
-    }
-    if (gender === 'Boys') {
-        return {
-            subHeaderBg: '#dbeafe',
-            subHeaderBorder: '#60a5fa',
-            infoBg: '#eff6ff',
-            cellBg: '#f5f9ff',
-            activeInputBg: '#bfdbfe',
-            activeInputBorder: '#2563eb',
-            idleInputBorder: '#93c5fd'
-        };
-    }
-    return {
-        subHeaderBg: '#e0e7ff',
-        subHeaderBorder: '#818cf8',
-        infoBg: '#eef2ff',
-        cellBg: '#f8faff',
-        activeInputBg: '#c7d2fe',
-        activeInputBorder: '#4f46e5',
-        idleInputBorder: '#a5b4fc'
-    };
+function getGenderClassName(gender) {
+    if (gender === 'Girls') return 'col-gender-girls';
+    if (gender === 'Boys') return 'col-gender-boys';
+    return 'col-gender-all';
 }
 
 function renderMatrixTable() {
@@ -655,11 +627,11 @@ function renderMatrixTable() {
 
     let groupHeaderHtml = '';
     if (allCols.length > 0) {
-        groupHeaderHtml = `<th colspan="${allCols.length}" class="border border-slate-400 p-1.5 bg-indigo-100 text-indigo-950 font-black text-sm">வகுப்பு மொத்தம் (Continuous Roll No)</th>`;
+        groupHeaderHtml = `<th colspan="${allCols.length}" class="border border-slate-400 p-1.5 font-black text-sm col-gender-all">வகுப்பு மொத்தம் (Continuous Roll No)</th>`;
     } else {
         groupHeaderHtml = `
-            ${girlsCols.length ? `<th colspan="${girlsCols.length}" class="border border-slate-400 p-1.5 bg-pink-100 text-pink-950 font-black text-sm col-gender-girls">Girls (மாணவிகள்)</th>` : ''}
-            ${boysCols.length ? `<th colspan="${boysCols.length}" class="border border-slate-400 p-1.5 bg-blue-100 text-blue-950 font-black text-sm">Boys (மாணவர்கள்)</th>` : ''}
+            ${girlsCols.length ? `<th colspan="${girlsCols.length}" class="border border-slate-400 p-1.5 font-black text-sm col-gender-girls">👧 Girls (மாணவிகள்)</th>` : ''}
+            ${boysCols.length ? `<th colspan="${boysCols.length}" class="border border-slate-400 p-1.5 font-black text-sm col-gender-boys">👦 Boys (மாணவர்கள்)</th>` : ''}
         `;
     }
 
@@ -678,9 +650,9 @@ function renderMatrixTable() {
                 <div class="text-[11px] font-black text-emerald-800 leading-tight mt-0.5">${totalSubInfo}</div>
             </th>
         </tr>
-        <tr class="bg-amber-100 font-semibold">
+        <tr class="font-semibold">
             ${matrixColumns.map(c => `
-                <th class="border border-slate-400 px-1 py-1.5 text-sm font-black text-slate-950" style="min-width:78px; max-width:94px;">
+                <th class="border border-slate-400 px-1 py-1.5 text-sm font-black text-slate-950 ${getGenderClassName(c.gender)}" style="min-width:78px; max-width:94px;">
                     <div class="leading-tight">${c.classLabel}</div>
                     <div class="text-xs font-extrabold text-slate-700">[${c.subjectCode}]</div>
                     <div class="flex justify-center gap-1 mt-1 no-print">
@@ -690,12 +662,12 @@ function renderMatrixTable() {
                 </th>
             `).join('')}
         </tr>
-        <tr class="bg-slate-50 text-xs">
+        <tr class="text-xs">
             <th class="sticky-room-col bg-slate-100 border border-slate-400 px-1 py-1 text-xs font-black text-slate-800">${activeRooms.length} அறை</th>
             ${matrixColumns.map(c => {
                 const rem = remMap[c.key];
                 const badgeCls = rem === 0 ? 'text-emerald-700 font-black text-sm' : (rem < 0 ? 'text-red-600 font-black text-sm' : 'text-amber-900 font-black text-sm');
-                return `<th class="border border-slate-400 px-1 py-1"><span class="text-sm font-black text-slate-900">மொ: ${c.maxCount}</span><br><span class="${badgeCls}">மீ: ${rem}</span></th>`;
+                return `<th class="border border-slate-400 px-1 py-1 ${getGenderClassName(c.gender)}"><span class="text-sm font-black text-slate-900">மொ: ${c.maxCount}</span><br><span class="${badgeCls}">மீ: ${rem}</span></th>`;
             }).join('')}
             <th class="sticky-total-col bg-emerald-50 border border-slate-400 px-1 py-1 text-xs font-black text-emerald-950">${grandAllocated}</th>
         </tr>
@@ -706,7 +678,7 @@ function renderMatrixTable() {
         const cells = matrixColumns.map(col => {
             const val = parseInt(matrixState[rm.roomNo]?.[col.key], 10) || 0;
             rowSum += val;
-            return `<td class="border border-slate-400 p-1 bg-white">
+            return `<td class="border border-slate-400 p-1 ${getGenderClassName(col.gender)}">
                 <input type="text" inputmode="numeric" pattern="[0-9]*" value="${val}"
                     onfocus="this.select()"
                     onkeydown="if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();}"
@@ -730,7 +702,7 @@ function renderMatrixTable() {
             </tr>
         `;
     }).join('');
-}function updateMatrixCell(roomNo, colKey, val) {
+}}function updateMatrixCell(roomNo, colKey, val) {
     if (!matrixState[roomNo]) matrixState[roomNo] = {};
     matrixState[roomNo][colKey] = parseInt(val) || 0;
     persistCurrentSessionMatrix();
