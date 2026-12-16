@@ -588,6 +588,39 @@ function loadSelectedOtherExamAllocation() {
     renderMatrixTable();
     alert("✅ வகுப்பு, பிரிவு மற்றும் அறை எண்ணிக்கை சரியாகப் பொருத்தப்பட்டது!");
 }
+function getGenderTheme(gender) {
+    if (gender === 'Girls') {
+        return {
+            subHeaderBg: '#fce7f3',
+            subHeaderBorder: '#f472b6',
+            infoBg: '#fdf2f8',
+            cellBg: '#fff7fb',
+            activeInputBg: '#fbcfe8',
+            activeInputBorder: '#db2777',
+            idleInputBorder: '#f9a8d4'
+        };
+    }
+    if (gender === 'Boys') {
+        return {
+            subHeaderBg: '#dbeafe',
+            subHeaderBorder: '#60a5fa',
+            infoBg: '#eff6ff',
+            cellBg: '#f5f9ff',
+            activeInputBg: '#bfdbfe',
+            activeInputBorder: '#2563eb',
+            idleInputBorder: '#93c5fd'
+        };
+    }
+    return {
+        subHeaderBg: '#e0e7ff',
+        subHeaderBorder: '#818cf8',
+        infoBg: '#eef2ff',
+        cellBg: '#f8faff',
+        activeInputBg: '#c7d2fe',
+        activeInputBorder: '#4f46e5',
+        idleInputBorder: '#a5b4fc'
+    };
+}
 
 function renderMatrixTable() {
     const headEl = document.getElementById('matrixHead');
