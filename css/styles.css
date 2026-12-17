@@ -477,3 +477,28 @@ table.official-tbl td { border: 1px solid #000; padding: 4.5px 6px; text-align: 
 #matrixTable td.col-gender-all {
     background-color: #e0e7ff !important;
 }
+/* Allocation Matrix எண்களைப் பெரிதாகவும் தடிமனாகவும் காட்டுதல் */
+#matrixTable td.sticky-room-col {
+    font-size: 1.5rem !important;      /* அறை எண் (2, 3, 4...) */
+    font-weight: 900 !important;
+}
+
+#matrixTable td.sticky-total-col,
+#matrixTable th.sticky-total-col {
+    font-size: 1.5rem !important;      /* Total எண் (39, 296...) */
+    font-weight: 900 !important;
+}
+
+#matrixTable input.matrix-num-input {
+    font-size: 1.45rem !important;     /* உள்ளீடு எண்கள் (0, 13, 8...) */
+    font-weight: 900 !important;
+    width: 62px !important;
+    height: 40px !important;
+    padding: 2px 4px !important;
+    text-align: center !important;
+}
+
+#matrixTable thead th span {
+    font-size: 1rem !important;        /* மொ: / மீ: எண்கள் */
+    font-weight: 900 !important;
+}
