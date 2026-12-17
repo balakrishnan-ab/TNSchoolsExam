@@ -1916,6 +1916,33 @@ function printSelectedReports() { window.print(); }
 function downloadExamMasterCSV() {}
 function downloadCSV() {}
 
+function formatMediumLabel(med) {
+    const m = String(med || '').trim().toUpperCase();
+    if (m === 'TM' || m === 'TAMIL' || m === 'தமிழ்') return 'தமிழ் வழி (TM)';
+    if (m === 'EM' || m === 'ENGLISH' || m === 'ஆங்கிலம்') return 'ஆங்கில வழி (EM)';
+    return med || '-';
+}
+
+function getRollRangeSummary(s) {
+    const gCnt = parseInt(s.gCount, 10) || 0;
+    const bCnt = parseInt(s.bCount, 10) || 0;
+    const parts = [];
+
+    if (gCnt > 0 && s.gStart && s.gEnd) {
+        parts.push(`பெண்: ${s.gStart} - ${s.gEnd}`);
+    }
+    if (bCnt > 0 && s.bStart && s.bEnd) {
+        parts.push(`ஆண்: ${s.bStart} - ${s.bEnd}`);
+    }
+
+    if (parts.length === 0) {
+        const startVal = s.gStart || s.bStart || '';
+        const endVal = s.bEnd || s.gEnd || '';
+        return (startVal || endVal) ? `${startVal || '-'} - ${endVal || '-'}` : '-';
+    }
+    return parts.join(' | ');
+}
+
 function renderReportsPage() {
     const area = document.getElementById('printableReportsArea');
     if (!area) return;
@@ -1928,14 +1955,15 @@ function renderReportsPage() {
     const strengths = getData(schoolDataKey('strength'), []);
     const rooms = getData(schoolDataKey('rooms'), []);
 
-    const getClassStrengthCount = (clsName) => {
+    const getClassStrengthInfo = (clsName) => {
         const target = normClsName(clsName);
-        return strengths
-            .filter(s => normClsName(s.className) === target)
-            .reduce((sum, s) => sum + (parseInt(s.gCount, 10) || 0) + (parseInt(s.bCount, 10) || 0), 0);
+        const matches = strengths.filter(s => normClsName(s.className) === target);
+        const boys = matches.reduce((sum, s) => sum + (parseInt(s.bCount, 10) || 0), 0);
+        const girls = matches.reduce((sum, s) => sum + (parseInt(s.gCount, 10) || 0), 0);
+        return { boys, girls, total: boys + girls, matches };
     };
 
-    // 1. Group timetable by Date + Session (FN / AN) so each date has at most one FN and one AN row
+    // 1. Timetable summary: at most ONE row per Date + Session (FN / AN)
     const sessionMap = new Map();
     tt.forEach(t => {
         const dRaw = String(t.date || '').trim();
@@ -1948,18 +1976,24 @@ function renderReportsPage() {
                 session: sRaw,
                 classes: [],
                 subjects: [],
+                countedClasses: new Set(),
                 studentCount: 0
             });
         }
         const entry = sessionMap.get(key);
         const clsLbl = String(t.className || '').trim();
         const subLbl = String(t.subjectCode || t.subject || '').trim();
+
         if (clsLbl && !entry.classes.includes(clsLbl)) {
             entry.classes.push(clsLbl);
-            entry.studentCount += getClassStrengthCount(clsLbl);
         }
         if (subLbl && !entry.subjects.includes(subLbl)) {
             entry.subjects.push(subLbl);
+        }
+        const normC = normClsName(clsLbl);
+        if (normC && !entry.countedClasses.has(normC)) {
+            entry.countedClasses.add(normC);
+            entry.studentCount += getClassStrengthInfo(clsLbl).total;
         }
     });
 
@@ -1969,6 +2003,8 @@ function renderReportsPage() {
         const sOrder = { FN: 1, AN: 2 };
         return (sOrder[a.session] || 9) - (sOrder[b.session] || 9);
     });
+
+    const grandSessionStudents = sortedSessions.reduce((sum, item) => sum + item.studentCount, 0);
 
     const sessionTimetableRowsHtml = sortedSessions.length
         ? sortedSessions.map((item, idx) => `
@@ -1983,103 +2019,93 @@ function renderReportsPage() {
         `).join('')
         : `<tr><td colspan="6" class="text-slate-500 py-3">தேர்வு அட்டவணை விவரங்கள் இல்லை.</td></tr>`;
 
-    // 2. Class-wise strength & roll number summary
-    let totalGirls = 0;
+    // 2. Student details: Sl No, Class, Medium, Boys, Girls, Total, Roll No (Start - End)
     let totalBoys = 0;
+    let totalGirls = 0;
     let grandTotalStudents = 0;
 
-    const strengthRowsHtml = strengths.map((s, idx) => {
-        const gCnt = parseInt(s.gCount, 10) || 0;
-        const bCnt = parseInt(s.bCount, 10) || 0;
-        const rowTot = gCnt + bCnt;
-        totalGirls += gCnt;
-        totalBoys += bCnt;
-        grandTotalStudents += rowTot;
-
-        const gRange = (gCnt > 0 && s.gStart && s.gEnd) ? `${s.gStart} - ${s.gEnd}` : '-';
-        const bRange = (bCnt > 0 && s.bStart && s.bEnd) ? `${s.bStart} - ${s.bEnd}` : '-';
-        const allStart = gCnt > 0 ? (s.gStart || '-') : (bCnt > 0 ? (s.bStart || '-') : '-');
-        const allEnd = bCnt > 0 ? (s.bEnd || '-') : (gCnt > 0 ? (s.gEnd || '-') : '-');
-
-        return `
-            <tr>
-                <td class="font-bold">${idx + 1}</td>
-                <td class="font-black text-left">${s.className || '-'}</td>
-                <td class="font-bold">${s.medium || '-'}</td>
-                <td class="font-bold" style="color:#9d174d; background:#fdf2f8;">${gRange}</td>
-                <td class="font-black" style="color:#9d174d; background:#fdf2f8;">${gCnt}</td>
-                <td class="font-bold" style="color:#1e40af; background:#eff6ff;">${bRange}</td>
-                <td class="font-black" style="color:#1e40af; background:#eff6ff;">${bCnt}</td>
-                <td class="font-black">${allStart} → ${allEnd}</td>
-                <td class="font-black" style="background:#ecfdf5; color:#065f46;">${rowTot}</td>
-            </tr>
-        `;
-    }).join('');
-
-    // 3A. Subject-wise answer sheet receipt table
-    const subjectMap = new Map();
-    tt.forEach(t => {
-        const subCode = String(t.subjectCode || t.subject || '').trim();
-        const subFull = String(t.subjectFull || subCode).trim();
-        const clsLbl = String(t.className || '').trim();
-        if (!subCode && !subFull) return;
-        const key = `${subCode}|${subFull}`;
-        if (!subjectMap.has(key)) {
-            subjectMap.set(key, {
-                subjectCode: subCode || '-',
-                subjectFull: subFull || '-',
-                classes: [],
-                studentCount: 0
-            });
-        }
-        const sObj = subjectMap.get(key);
-        if (clsLbl && !sObj.classes.includes(clsLbl)) {
-            sObj.classes.push(clsLbl);
-            sObj.studentCount += getClassStrengthCount(clsLbl);
-        }
-    });
-
-    const subjectRows = Array.from(subjectMap.values());
-    const subjectGrandTotal = subjectRows.reduce((sum, r) => sum + r.studentCount, 0);
-    const subjectAnswerRowsHtml = subjectRows.length
-        ? subjectRows.map((item, idx) => `
-            <tr>
-                <td class="font-bold">${idx + 1}</td>
-                <td class="font-black">${item.subjectCode}</td>
-                <td class="text-left font-bold">${item.subjectFull}</td>
-                <td class="text-left font-semibold">${item.classes.join(', ') || '-'}</td>
-                <td class="font-black">${item.studentCount}</td>
-                <td class="font-bold">____</td>
-                <td class="font-bold">____</td>
-                <td class="font-bold">____</td>
-                <td style="min-width:110px;"></td>
-            </tr>
-        `).join('')
-        : `<tr><td colspan="9" class="text-slate-500 py-3">பாடவாரியான விடைத்தாள் விவரங்கள் இல்லை.</td></tr>`;
-
-    // 3B. Class-wise answer sheet receipt table
-    const classAnswerRowsHtml = strengths.length
+    const strengthRowsHtml = strengths.length
         ? strengths.map((s, idx) => {
-            const gCnt = parseInt(s.gCount, 10) || 0;
             const bCnt = parseInt(s.bCount, 10) || 0;
-            const rowTot = gCnt + bCnt;
-            const matchedExams = tt.filter(t => normClsName(t.className) === normClsName(s.className));
-            const subList = [...new Set(matchedExams.map(m => String(m.subjectCode || m.subject || '').trim()).filter(Boolean))];
+            const gCnt = parseInt(s.gCount, 10) || 0;
+            const rowTot = bCnt + gCnt;
+            totalBoys += bCnt;
+            totalGirls += gCnt;
+            grandTotalStudents += rowTot;
 
             return `
                 <tr>
                     <td class="font-bold">${idx + 1}</td>
-                    <td class="font-black text-left">${s.className || '-'} (${s.medium || '-'})</td>
-                    <td class="font-bold text-left">${subList.join(', ') || '-'}</td>
-                    <td class="font-black">${rowTot}</td>
-                    <td class="font-bold">____</td>
-                    <td class="font-bold">____</td>
-                    <td class="font-bold">____</td>
-                    <td style="min-width:110px;"></td>
+                    <td class="font-black text-left">${s.className || '-'}</td>
+                    <td class="font-bold">${formatMediumLabel(s.medium)}</td>
+                    <td class="font-black" style="color:#1e40af; background:#eff6ff;">${bCnt}</td>
+                    <td class="font-black" style="color:#9d174d; background:#fdf2f8;">${gCnt}</td>
+                    <td class="font-black" style="background:#ecfdf5; color:#065f46;">${rowTot}</td>
+                    <td class="font-bold text-left">${getRollRangeSummary(s)}</td>
                 </tr>
             `;
         }).join('')
-        : `<tr><td colspan="8" class="text-slate-500 py-3">வகுப்புவாரியான விடைத்தாள் விவரங்கள் இல்லை.</td></tr>`;
+        : `<tr><td colspan="7" class="text-slate-500 py-3">மாணவர் எண்ணிக்கை விவரங்கள் இல்லை.</td></tr>`;
+
+    // 3. Answer sheet receipt (Class & Subject wise)
+    const answerRows = [];
+    const seenAnswerPairs = new Set();
+
+    tt.forEach(t => {
+        const clsLbl = String(t.className || '').trim();
+        const subCode = String(t.subjectCode || t.subject || '').trim();
+        const subFull = String(t.subjectFull || '').trim();
+        const subDisplay = (subCode && subFull && subCode !== subFull)
+            ? `${subCode} (${subFull})`
+            : (subCode || subFull || '-');
+
+        const info = getClassStrengthInfo(clsLbl);
+        const mediumStr = info.matches[0]?.medium
+            ? formatMediumLabel(info.matches[0].medium)
+            : '-';
+
+        const pairKey = `${normClsName(clsLbl)}|${normClsName(subDisplay)}|${mediumStr}`;
+        if (!seenAnswerPairs.has(pairKey)) {
+            seenAnswerPairs.add(pairKey);
+            answerRows.push({
+                className: clsLbl || '-',
+                subject: subDisplay,
+                medium: mediumStr,
+                studentCount: info.total
+            });
+        }
+    });
+
+    if (answerRows.length === 0 && strengths.length > 0) {
+        strengths.forEach(s => {
+            const bCnt = parseInt(s.bCount, 10) || 0;
+            const gCnt = parseInt(s.gCount, 10) || 0;
+            answerRows.push({
+                className: s.className || '-',
+                subject: '-',
+                medium: formatMediumLabel(s.medium),
+                studentCount: bCnt + gCnt
+            });
+        });
+    }
+
+    const totalAnswerStudents = answerRows.reduce((sum, r) => sum + r.studentCount, 0);
+
+    const answerSheetRowsHtml = answerRows.length
+        ? answerRows.map((row, idx) => `
+            <tr>
+                <td class="font-bold">${idx + 1}</td>
+                <td class="font-black text-left">${row.className}</td>
+                <td class="font-black text-left">${row.subject}</td>
+                <td class="font-bold">${row.medium}</td>
+                <td class="font-black">${row.studentCount}</td>
+                <td class="font-bold">______</td>
+                <td class="font-bold">______</td>
+                <td style="min-width:120px;"></td>
+                <td style="min-width:110px;"></td>
+            </tr>
+        `).join('')
+        : `<tr><td colspan="9" class="text-slate-500 py-3">விடைத்தாள் பெற்றுக்கொள்ளும் விவரங்கள் இல்லை.</td></tr>`;
 
     const totalRoomCapacity = rooms.reduce((sum, r) => sum + (parseInt(r.capacity, 10) || 0), 0);
 
@@ -2087,60 +2113,63 @@ function renderReportsPage() {
         <div class="space-y-5">
             <div class="border-b-2 border-black pb-2 text-center">
                 <h2 class="text-lg md:text-xl font-black uppercase text-blue-950">${schoolName}</h2>
-                <div class="text-sm font-extrabold text-slate-800 mt-0.5">${examTitle} — ஒருங்கிணைந்த தேர்வு அறிக்கை</div>
+                <div class="text-sm font-extrabold text-slate-800 mt-0.5">${examTitle} — தேர்வு அறிக்கை</div>
                 <div class="flex flex-wrap justify-center gap-4 text-xs font-extrabold text-slate-700 mt-1">
-                    <span>👧 மொத்த மாணவிகள்: <b>${totalGirls}</b></span>
                     <span>👦 மொத்த மாணவர்கள்: <b>${totalBoys}</b></span>
-                    <span>👥 மொத்த தேர்வர்கள்: <b>${grandTotalStudents}</b></span>
-                    <span>🚪 மொத்த அறைகள்: <b>${rooms.length}</b> (இருக்கை: <b>${totalRoomCapacity}</b>)</span>
+                    <span>👧 மொத்த மாணவியர்: <b>${totalGirls}</b></span>
+                    <span>👥 மொத்தம்: <b>${grandTotalStudents}</b></span>
+                    <span>🚪 அறைகள்: <b>${rooms.length}</b> (இருக்கை: <b>${totalRoomCapacity}</b>)</span>
                 </div>
             </div>
 
             <div class="avoid-break space-y-1.5">
-                <h3 class="font-black text-sm md:text-base text-blue-950">📅 1. தேர்வு அட்டவணைத் தொகுப்பு (தேதி & வேளை வாரியாக — ${sortedSessions.length})</h3>
+                <h3 class="font-black text-sm md:text-base text-blue-950">📅 1. தேர்வு அட்டவணைத் தொகுப்பு</h3>
                 <div class="overflow-x-auto">
                     <table class="official-tbl">
                         <thead>
                             <tr>
-                                <th style="width:42px;">#</th>
+                                <th style="width:45px;">#</th>
                                 <th>தேதி</th>
-                                <th>வேளை (FN/AN)</th>
+                                <th>நேரம்</th>
                                 <th>வகுப்புகள்</th>
-                                <th>பாடங்கள்</th>
-                                <th>மாணவர் எண்ணிக்கை</th>
+                                <th>பாடம்</th>
+                                <th>எண்ணிக்கை</th>
                             </tr>
                         </thead>
-                        <tbody>${sessionTimetableRowsHtml}</tbody>
+                        <tbody>
+                            ${sessionTimetableRowsHtml}
+                            <tr class="font-black" style="background:#f1f5f9;">
+                                <td colspan="5" style="text-align:right;">மொத்த எண்ணிக்கை:</td>
+                                <td style="color:#065f46;">${grandSessionStudents}</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
 
             <div class="avoid-break space-y-1.5">
-                <h3 class="font-black text-sm md:text-base text-indigo-950">👥 2. வகுப்பு வாரியான ஆண் / பெண் & தேர்வு எண் (Roll No) விவரம்</h3>
+                <h3 class="font-black text-sm md:text-base text-indigo-950">👥 2. மாணவர் விவரம்</h3>
                 <div class="overflow-x-auto">
                     <table class="official-tbl">
                         <thead>
                             <tr>
-                                <th style="width:42px;">#</th>
+                                <th style="width:52px;">வரிசை எண்</th>
                                 <th>வகுப்பு</th>
-                                <th>வழி</th>
-                                <th>Girls Range</th>
-                                <th>Girls</th>
-                                <th>Boys Range</th>
-                                <th>Boys</th>
-                                <th>முழு தேர்வு எண் வரம்பு</th>
+                                <th>பயிற்று மொழி</th>
+                                <th>மாணவர் எண்ணிக்கை</th>
+                                <th>மாணவியர் எண்ணிக்கை</th>
                                 <th>மொத்தம்</th>
+                                <th>தேர்வு எண் (முதல் - முடிவு)</th>
                             </tr>
                         </thead>
                         <tbody>
                             ${strengthRowsHtml}
                             <tr class="font-black" style="background:#f1f5f9;">
-                                <td colspan="4" style="text-align:right;">மொத்தக் கூட்டுத்தொகை:</td>
-                                <td style="color:#9d174d;">${totalGirls}</td>
-                                <td>-</td>
+                                <td colspan="3" style="text-align:right;">மொத்தம்:</td>
                                 <td style="color:#1e40af;">${totalBoys}</td>
-                                <td>-</td>
+                                <td style="color:#9d174d;">${totalGirls}</td>
                                 <td style="color:#065f46;">${grandTotalStudents}</td>
+                                <td>-</td>
                             </tr>
                         </tbody>
                     </table>
@@ -2148,66 +2177,111 @@ function renderReportsPage() {
             </div>
 
             <div class="avoid-break space-y-1.5">
-                <h3 class="font-black text-sm md:text-base text-emerald-950">📚 3A. விடைத்தாள் பெற்றுக்கொள்ளுதல் — பாடம் வாரியாக (Subject-wise)</h3>
+                <h3 class="font-black text-sm md:text-base text-emerald-950">📝 3. விடைத்தாள் பெற்றுக்கொள்ளுதல்</h3>
                 <div class="overflow-x-auto">
                     <table class="official-tbl">
                         <thead>
                             <tr>
-                                <th style="width:42px;">#</th>
-                                <th>பாடக் குறியீடு</th>
+                                <th style="width:45px;">#</th>
+                                <th>வகுப்பு</th>
                                 <th>பாடம்</th>
-                                <th>வகுப்புகள்</th>
-                                <th>தேர்வர் எண்ணிக்கை</th>
-                                <th>வழங்கப்பட்ட விடைத்தாள்</th>
-                                <th>பெறப்பட்ட விடைத்தாள்</th>
-                                <th>விடுபட்டவை / Excess</th>
-                                <th>பெற்றுக்கொண்டவர் கையொப்பம்</th>
+                                <th>பயிற்று மொழி</th>
+                                <th>மாணவர்கள் எண்ணிக்கை</th>
+                                <th>விடைத்தாள்களில் எண்ணிக்கை</th>
+                                <th>விடுப்பு எடுத்த மாணவர்கள் எண்ணிக்கை</th>
+                                <th>ஆசிரியர் பெயர்</th>
+                                <th>கையொப்பம்</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${subjectAnswerRowsHtml}
+                            ${answerSheetRowsHtml}
                             <tr class="font-black" style="background:#f1f5f9;">
-                                <td colspan="4" style="text-align:right;">பாடவாரியான மொத்தத் தேர்வர் எண்ணிக்கை:</td>
-                                <td>${subjectGrandTotal}</td>
-                                <td>____</td>
-                                <td>____</td>
-                                <td>____</td>
+                                <td colspan="4" style="text-align:right;">மொத்தம்:</td>
+                                <td>${totalAnswerStudents}</td>
+                                <td>______</td>
+                                <td>______</td>
+                                <td></td>
                                 <td></td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
             </div>
+        </div>
+    `;
+}
 
-            <div class="avoid-break space-y-1.5">
-                <h3 class="font-black text-sm md:text-base text-teal-950">🏫 3B. விடைத்தாள் பெற்றுக்கொள்ளுதல் — வகுப்பு வாரியாக (Class-wise)</h3>
-                <div class="overflow-x-auto">
-                    <table class="official-tbl">
-                        <thead>
-                            <tr>
-                                <th style="width:42px;">#</th>
-                                <th>வகுப்பு (வழி)</th>
-                                <th>பாடங்கள்</th>
-                                <th>தேர்வர் எண்ணிக்கை</th>
-                                <th>வழங்கப்பட்ட விடைத்தாள்</th>
-                                <th>பெறப்பட்ட விடைத்தாள்</th>
-                                <th>விடுபட்டவை / Excess</th>
-                                <th>பெற்றுக்கொண்டவர் கையொப்பம்</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${classAnswerRowsHtml}
-                            <tr class="font-black" style="background:#f1f5f9;">
-                                <td colspan="3" style="text-align:right;">வகுப்புவாரியான மொத்தத் தேர்வர் எண்ணிக்கை:</td>
-                                <td>${grandTotalStudents}</td>
-                                <td>____</td>
-                                <td>____</td>
-                                <td>____</td>
-                                <td></td>
-                            </tr>
-                        </tbody>
-                    </table>
+function setupDutyView() {
+    const area = document.getElementById('printableDutyAbstractArea');
+    if (!area) return;
+
+    const schoolName = (typeof currentSchool !== 'undefined' && currentSchool?.name) ? currentSchool.name : '';
+    const examObj = (typeof getCurrentExamCycleObj === 'function') ? getCurrentExamCycleObj() : null;
+    const examTitle = examObj?.title || '';
+    const teachers = getData(schoolDataKey('teachers'), []);
+    const rooms = getData(schoolDataKey('rooms'), []);
+    const tt = getData(schoolDataKey('timetable'), []);
+
+    const sessionCount = new Set(
+        tt.map(t => `${String(t.date || '').trim()}|${String(t.session || '').trim()}`).filter(x => x !== '|')
+    ).size;
+
+    area.innerHTML = `
+        <div class="space-y-4">
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm md:text-base font-black text-blue-950">📌 கண்காணிப்புப் பணி — முக்கிய குறிப்புகள்</h3>
+                    <span class="text-xs font-bold text-slate-700">${schoolName ? schoolName + ' | ' : ''}${examTitle}</span>
                 </div>
+                <p class="text-xs text-slate-700 leading-relaxed">
+                    தற்போது கண்காணிப்புப் பணி அட்டவணைத் தரவு உள்ளிடப்படவில்லை. தேர்வு அறை கண்காணிப்புப் பணிகளைச் சுலபமாகத் திட்டமிட கீழே உள்ள குறிப்புகளைப் பயன்படுத்தலாம்:
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                    <div class="bg-white border border-blue-100 rounded-lg p-2.5">
+                        <div class="font-black text-blue-900 mb-1">1. அடிப்படைத் தரவு தயார் நிலை</div>
+                        <div class="text-slate-700">ஆசிரியர்கள்: <b>${teachers.length}</b> | அறைகள்: <b>${rooms.length}</b> | தேர்வு வேளைகள்: <b>${sessionCount}</b></div>
+                    </div>
+                    <div class="bg-white border border-emerald-100 rounded-lg p-2.5">
+                        <div class="font-black text-emerald-900 mb-1">2. அறை & மாற்றுக் கண்காணிப்பாளர்</div>
+                        <div class="text-slate-700">ஒவ்வொரு அறைக்கும் முதன்மைக் கண்காணிப்பாளர் மற்றும் அவசரத் தேவைக்கான மாற்று ஆசிரியர் பட்டியலைத் தயாராக வைத்திருக்கவும்.</div>
+                    </div>
+                    <div class="bg-white border border-amber-100 rounded-lg p-2.5">
+                        <div class="font-black text-amber-900 mb-1">3. விடைத்தாள் ஒப்படைப்புச் சரிபார்ப்பு</div>
+                        <div class="text-slate-700">தேர்வு முடிந்ததும் விடைத்தாள் எண்ணிக்கை, விடுப்பு எடுத்தோர் எண்ணிக்கை மற்றும் கையொப்பம் ஆகியவற்றை அறிக்கை பக்கத்தில் பதிவு செய்யவும்.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="official-tbl">
+                    <thead>
+                        <tr>
+                            <th style="width:45px;">#</th>
+                            <th>அறை எண்</th>
+                            <th>இருக்கை கொள்ளளவு</th>
+                            <th>கண்காணிப்பாளர் பெயர்</th>
+                            <th>மாற்று ஆசிரியர்</th>
+                            <th>விடைத்தாள் ஒப்படைத்த நேரம்</th>
+                            <th>கையொப்பம்</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rooms.length
+                            ? rooms.map((r, i) => `
+                                <tr>
+                                    <td class="font-bold">${i + 1}</td>
+                                    <td class="font-black">Room ${r.roomNo}</td>
+                                    <td class="font-bold">${r.capacity}</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                            `).join('')
+                            : `<tr><td colspan="7" class="text-slate-500 py-3">அறை விவரங்கள் சேர்க்கப்படவில்லை.</td></tr>`
+                        }
+                    </tbody>
+                </table>
             </div>
         </div>
     `;
