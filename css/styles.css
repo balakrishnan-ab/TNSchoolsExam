@@ -489,16 +489,21 @@ table.official-tbl td { border: 1px solid #000; padding: 4.5px 6px; text-align: 
     font-weight: 900 !important;
 }
 
-#matrixTable input.matrix-num-input {
-    font-size: 1.2rem !important;     /* உள்ளீடு எண்கள் (0, 13, 8...) */
-    font-weight: 900 !important;
-    width: 72px !important;
-    height: 40px !important;
-    padding: 1px 1px !important;
-    text-align: center !important;
-}
 
 #matrixTable thead th span {
     font-size: 1.2rem !important;        /* மொ: / மீ: எண்கள் */
     font-weight: 900 !important;
+}
+/* உள்ளீட்டுப் பெட்டிக்குள் உள்ள எண்களைப் பெரிதாகவும் தடிமனாகவும் காட்டுதல் */
+#matrixTable tbody td input,
+#matrixTable tbody td input[type="text"],
+#matrixTable input.matrix-num-input {
+    font-size: 20px !important;
+    font-weight: 900 !important;
+    line-height: 1.1 !important;
+    width: 66px !important;
+    height: 42px !important;
+    padding: 2px 4px !important;
+    text-align: center !important;
+    color: #0f172a !important;
 }
